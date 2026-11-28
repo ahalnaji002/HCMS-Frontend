@@ -9,6 +9,7 @@ import ThemeToggle from "@/presentation/components/common/ThemeToggle";
 import { useTheme } from "@/presentation/context/ThemeContext";
 import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { useDocumentTitle } from "@/presentation/hooks/useDocumentTitle";
 
 const fields = [
   {
@@ -143,6 +144,7 @@ function PatientField({ field, value, error, isSubmitting, onChange, t }) {
 function RegisterPatient() {
   const { auth } = useApplicationServices();
   const { t } = useTranslation();
+  useDocumentTitle(t("registerPatient.title"));
   const { theme } = useTheme();
   const [formData, setFormData] = useState(emptyForm);
   const [fieldErrors, setFieldErrors] = useState({});

@@ -13,11 +13,13 @@ import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 import { roleRoutes } from "@/presentation/routing/roleRoutes";
 import { consumeSessionExpired } from "@/presentation/context/sessionExpiry";
 import { Alert, Button, TextField } from "@/presentation/components/ui";
+import { useDocumentTitle } from "@/presentation/hooks/useDocumentTitle";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  useDocumentTitle(t("login.title"));
   // Read once: shown after an expired session redirected here.
   const [sessionExpired] = useState(consumeSessionExpired);
   const returnTo = typeof location.state?.from === "string" ? location.state.from : null;

@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { ButtonLink } from "@/presentation/components/ui";
+import { useDocumentTitle } from "@/presentation/hooks/useDocumentTitle";
 
 function NotFound() {
   const { t } = useTranslation();
+  useDocumentTitle(t("notFound.title"));
 
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">

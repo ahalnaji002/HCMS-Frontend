@@ -10,6 +10,7 @@ import ThemeToggle from "@/presentation/components/common/ThemeToggle";
 import { useTheme } from "@/presentation/context/ThemeContext";
 import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { useDocumentTitle } from "@/presentation/hooks/useDocumentTitle";
 
 const roleFields = {
   doctor: [
@@ -84,6 +85,7 @@ function ProfessionalField({ field, value, error, disabled, onChange, t }) {
 function RegisterProfessional({ role }) {
   const { auth } = useApplicationServices();
   const { t } = useTranslation();
+  useDocumentTitle(t(`registerProfessional.${role}.title`));
   const { theme } = useTheme();
   const [form, setForm] = useState(initialForm);
   const [fieldErrors, setFieldErrors] = useState({});

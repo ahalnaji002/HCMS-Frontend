@@ -138,6 +138,12 @@ npm run lint
 npm run preview
 ```
 
+### Production build
+
+`npm run build` stops with an error when `VITE_API_URL` is missing or does not start with `http://` or `https://`, so a build can never point at the wrong host. Set it to the deployed backend URL in the host's build settings. `vercel.json` sends every path to `index.html`, so deep links such as `/patient/reminders` load on Vercel. Other hosts need the same single-page-app rewrite.
+
+Arabic is bundled with the app. English is a separate file, downloaded only when a visitor uses English.
+
 ## Testing & Quality
 
 The repository includes two distinct Playwright test modes. **They provide different evidence and must not be treated as interchangeable.**
