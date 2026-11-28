@@ -1101,6 +1101,7 @@
     "arabic": "العربية"
   },
   "accessibility": {
+    "skipToContent": "Skip to main content",
     "home": "HCMS home",
     "logoAlt": "HCMS — Healthcare Conflict Management System",
     "mainNavigation": "Main navigation",

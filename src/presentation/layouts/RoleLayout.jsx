@@ -53,6 +53,13 @@ function RoleLayout({ children, mainClassName, role }) {
 
   return (
     <div className="min-h-screen bg-background text-text-primary">
+      {/* First stop for keyboard users: jumps past the header and sidebar. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        {t("accessibility.skipToContent")}
+      </a>
       {/* Sticky, one row on every screen size: 64px on phones, 72px from md up
           (the sidebar sticks right below it). */}
       <header className="sticky top-0 z-40 border-b border-border bg-surface">
@@ -154,7 +161,7 @@ function RoleLayout({ children, mainClassName, role }) {
             </ul>
           </nav>
         </aside>
-        <main className={`${mainClassName || ""} min-w-0 flex-1 px-4 pt-6 sm:px-6 lg:px-8 ${role === "PATIENT" ? "pb-28" : "pb-10"}`}>{children}</main>
+        <main id="main-content" tabIndex={-1} className={`${mainClassName || ""} min-w-0 flex-1 focus:outline-none px-4 pt-6 sm:px-6 lg:px-8 ${role === "PATIENT" ? "pb-28" : "pb-10"}`}>{children}</main>
       </div>
     </div>
   );

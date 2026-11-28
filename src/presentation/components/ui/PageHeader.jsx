@@ -1,11 +1,15 @@
 import { cx } from "@/presentation/components/ui/cx";
+import { useDocumentTitle } from "@/presentation/hooks/useDocumentTitle";
 
 /**
  * The one page title (h1) of a screen, with optional eyebrow, description,
  * and actions on the end side. Every routed page should start with it.
+ * A text `title` also becomes the browser tab title ("Reminders · HCMS").
  * <PageHeader eyebrow="Patient workspace" title="Reminders" description="…" actions={<Button/>} />
  */
 function PageHeader({ eyebrow, title, description, actions, id, className }) {
+  useDocumentTitle(title);
+
   return (
     <header className={cx("mb-8 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="min-w-0 max-w-3xl">

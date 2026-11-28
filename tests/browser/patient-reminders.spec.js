@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 const reply = (route, data, status = 200) => route.fulfill({ status, json: { success: status < 400, data } });
-const futureLocalDateTime = () => {
-  const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
+// "YYYY-MM-DDTHH:mm:ss" in local time. Seconds are never 00: Chromium
+// shortens "…:00" in a datetime-local input to "HH:mm", and Playwright's
+// fill() then reports "Malformed value" (failed about 1 run in 60).
+const localDateTime = (offsetMs) => {
+  const date = new Date(Date.now() + offsetMs);
+  if (date.getSeconds() === 0) date.setSeconds(1);
   const part = (value) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}T${part(date.getHours())}:${part(date.getMinutes())}:${part(date.getSeconds())}`;
 };
+const futureLocalDateTime = () => localDateTime(24 * 60 * 60 * 1000);
 
 const patient = { id: 17, full_name: "Lina Patient", role: "PATIENT", status: "ACTIVE" };
 const treatmentPlan = { id: 12, title: "Daily care", status: "ACTIVE", start_date: "2026-11-01", end_date: null };
@@ -98,7 +103,9 @@ test("creates a medication reminder and uses its server-derived status", async (
   await page.getByLabel("Reminder date and time").fill(dueAt);
   await page.getByRole("button", { name: "Schedule reminder" }).click();
 
-  expect(payload).toEqual({ type: "MEDICATION", reference_id: "42", remind_at: dueAt });
+  // The request leaves after the click returns; wait for it instead of
+  // reading `payload` straight away (that raced on slower CI machines).
+  await expect.poll(() => payload).toEqual({ type: "MEDICATION", reference_id: "42", remind_at: dueAt });
 });
 
 test("cancels a pending reminder with the approved empty PATCH body", async ({ page }) => {
@@ -126,9 +133,7 @@ test("rejects a past local reminder time before sending and explains validation"
     if (route.request().method() === "POST") requests += 1;
     return reply(route, { reminders: [] });
   }));
-  const past = new Date(Date.now() - 60_000);
-  const part = (value) => String(value).padStart(2, "0");
-  const pastValue = `${past.getFullYear()}-${part(past.getMonth() + 1)}-${part(past.getDate())}T${part(past.getHours())}:${part(past.getMinutes())}:${part(past.getSeconds())}`;
+  const pastValue = localDateTime(-60_000);
   await page.getByLabel("Medication", { exact: true }).selectOption("42");
   await page.getByLabel("Reminder date and time").fill(pastValue);
   await page.getByRole("button", { name: "Schedule reminder" }).click();
