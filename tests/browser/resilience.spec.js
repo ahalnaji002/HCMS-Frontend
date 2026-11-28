@@ -36,12 +36,17 @@ test("a page whose code fails to load reloads once, then shows a recoverable mes
 
   await page.goto("/login");
 
+  // The first failure reloads automatically (showing only the loading state);
+  // the second shows the message instead of reloading again, so the message
+  // never appears before that reload.
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
-  // First failure reloads automatically; the second shows the message
-  // instead of reloading again.
-  expect(loads).toBe(2);
+  // The second page's load event can arrive just after the message renders.
+  await expect.poll(() => loads).toBe(2);
   expect(blocked).toBeGreaterThanOrEqual(2);
+  // ...and no third load follows.
+  await page.waitForTimeout(500);
+  expect(loads).toBe(2);
 
   // Once the code loads again, "Reload page" recovers.
   await page.unroute("**/src/presentation/pages/auth/Login.jsx*");

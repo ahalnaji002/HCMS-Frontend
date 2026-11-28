@@ -1,6 +1,7 @@
 import { Component } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/presentation/components/ui/Button";
+import RouteLoadingFallback from "@/presentation/components/common/RouteLoadingFallback";
 import { isChunkLoadError, reloadOnceForNewVersion } from "@/presentation/utils/chunkReload";
 
 function AppErrorFallback() {
@@ -28,31 +29,36 @@ function AppErrorFallback() {
 // Catches render errors anywhere below it, so a failure shows a message with
 // a way out instead of a blank page. `resetKey` (the current path) clears the
 // error when the user navigates elsewhere.
+//
+// A chunk that failed to load first shows the loading state while the page
+// reloads itself; the message appears only if that reload is not allowed
+// (it already happened in the last minute).
 class AppErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { error: null, resetKey: props.resetKey };
+    this.state = { error: null, reloading: false, resetKey: props.resetKey };
   }
 
   static getDerivedStateFromError(error) {
-    return { error };
+    return { error, reloading: isChunkLoadError(error) };
   }
 
   static getDerivedStateFromProps(props, state) {
     if (props.resetKey !== state.resetKey) {
-      return { error: null, resetKey: props.resetKey };
+      return { error: null, reloading: false, resetKey: props.resetKey };
     }
     return null;
   }
 
   componentDidCatch(error) {
-    if (isChunkLoadError(error)) {
-      reloadOnceForNewVersion();
+    if (isChunkLoadError(error) && !reloadOnceForNewVersion()) {
+      this.setState({ reloading: false });
     }
   }
 
   render() {
-    return this.state.error ? <AppErrorFallback /> : this.props.children;
+    if (!this.state.error) return this.props.children;
+    return this.state.reloading ? <RouteLoadingFallback /> : <AppErrorFallback />;
   }
 }
 
