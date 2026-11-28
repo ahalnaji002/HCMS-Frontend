@@ -98,7 +98,9 @@ test("creates a medication reminder and uses its server-derived status", async (
   await page.getByLabel("Reminder date and time").fill(dueAt);
   await page.getByRole("button", { name: "Schedule reminder" }).click();
 
-  expect(payload).toEqual({ type: "MEDICATION", reference_id: "42", remind_at: dueAt });
+  // The request leaves after the click returns; wait for it instead of
+  // reading `payload` straight away (that raced on slower CI machines).
+  await expect.poll(() => payload).toEqual({ type: "MEDICATION", reference_id: "42", remind_at: dueAt });
 });
 
 test("cancels a pending reminder with the approved empty PATCH body", async ({ page }) => {
