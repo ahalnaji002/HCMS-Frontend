@@ -29,6 +29,9 @@ const SERVER_MESSAGE_KEYS = {
   "The last active administrator cannot be deactivated": "serverMessages.lastActiveAdmin",
   "Accounts awaiting approval are activated through Join Requests": "serverMessages.applicantUsesJoinRequests",
   "User not found": "serverMessages.userNotFound",
+  "Assistance Request is not available for assignment": "serverMessages.assistanceNotAvailable",
+  "NGO must have an active NGO user account": "serverMessages.ngoInactive",
+  "NGO not found": "serverMessages.ngoNotFound",
 };
 
 const PREFIX_KEYS = [

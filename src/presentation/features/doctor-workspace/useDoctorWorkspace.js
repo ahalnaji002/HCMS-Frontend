@@ -3,6 +3,16 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { useToast } from "@/presentation/components/ui";
 
+// Older backends answer 404 for notes before the patient has a medical
+// record. That means "no notes yet", not a failed patient file, so a newly
+// assigned patient still opens and the first record can be created (INT-02).
+function listNotesOrEmpty(doctorWorkspace, patientId) {
+  return doctorWorkspace.listOwnPatientNotes(patientId).catch((requestError) => {
+    if (requestError.response?.status === 404) return { data: { medical_notes: [] } };
+    throw requestError;
+  });
+}
+
 function errorKey(error, fallbackKey) {
   const status = error.response?.status;
 
@@ -43,7 +53,7 @@ export default function useDoctorWorkspace() {
   const refreshPatientData = useCallback(async (patientId) => {
     const [intakeResponse, noteResponse, diagnosisResponse] = await Promise.all([
       doctorWorkspace.getAssignedPatientIntake(patientId),
-      doctorWorkspace.listOwnPatientNotes(patientId),
+      listNotesOrEmpty(doctorWorkspace, patientId),
       doctorWorkspace.listPatientDiagnoses(patientId),
     ]);
     setIntake(intakeResponse.data.intake);
@@ -88,7 +98,7 @@ export default function useDoctorWorkspace() {
 
     Promise.all([
       doctorWorkspace.getAssignedPatientIntake(selectedPatientId),
-      doctorWorkspace.listOwnPatientNotes(selectedPatientId),
+      listNotesOrEmpty(doctorWorkspace, selectedPatientId),
       doctorWorkspace.listPatientDiagnoses(selectedPatientId),
     ])
       .then(([intakeResponse, noteResponse, diagnosisResponse]) => {

@@ -11,6 +11,7 @@ import NotificationsFeature from "@/presentation/features/notifications/Notifica
 import SystemSettingsFeature from "@/presentation/features/admin-workspace/components/SystemSettingsFeature";
 import { AdminOrganizationsPage, AdminUsersPage } from "@/presentation/features/admin-workspace/components/UserManagementFeature";
 import AdminReportsFeature from "@/presentation/features/admin-workspace/components/AdminReportsFeature";
+import AdminAssistanceRequestsFeature from "@/presentation/features/admin-workspace/components/AdminAssistanceRequestsFeature";
 import useAdminWorkspace from "@/presentation/features/admin-workspace/useAdminWorkspace";
 
 function AdminWorkspaceFeature() {
@@ -28,6 +29,7 @@ function AdminWorkspaceFeature() {
     { id: "emergencies", tone: "danger", count: count(emergencyAlerts, (alert) => alert.status === "PENDING_ASSIGNMENT"), title: t("attention.admin.emergencies"), description: t("attention.admin.emergenciesHint"), href: "/admin/emergency-alerts", actionLabel: t("attention.admin.emergenciesAction") },
     { id: "newIntakes", tone: "warning", count: count(intakes, (intake) => intake.status === "SUBMITTED"), title: t("attention.admin.newIntakes"), description: t("attention.admin.newIntakesHint"), href: "/admin/patient-intakes", actionLabel: t("attention.admin.reviewAction") },
     { id: "awaitingDoctor", tone: "warning", count: count(intakes, (intake) => intake.status === "UNDER_REVIEW"), title: t("attention.admin.awaitingDoctor"), description: t("attention.admin.awaitingDoctorHint"), href: "/admin/patient-intakes", actionLabel: t("attention.admin.assignAction") },
+    ...(dashboard ? [{ id: "assistance", tone: "warning", count: dashboard.pending_assistance_requests, title: t("attention.admin.assistance"), description: t("attention.admin.assistanceHint"), href: "/admin/assistance-requests", actionLabel: t("attention.admin.assistanceAction") }] : []),
     ...(dashboard ? [{ id: "joinRequests", tone: "info", count: dashboard.pending_join_requests, title: t("attention.admin.joinRequests"), description: t("attention.admin.joinRequestsHint"), href: "/admin/join-requests", actionLabel: t("attention.admin.reviewAction") }] : []),
     { id: "corrections", tone: "info", count: count(correctionRequests, (request) => request.status === "OPEN"), title: t("attention.admin.corrections"), description: t("attention.admin.correctionsHint"), href: "/admin/support", actionLabel: t("attention.admin.respondAction") },
     { id: "doctors", tone: "info", count: count(doctors, (doctor) => doctor.availability === "UNAVAILABLE" || doctor.capacity_warning), title: t("attention.admin.doctors"), description: t("attention.admin.doctorsHint"), href: "/admin/doctor-workload", actionLabel: t("attention.admin.viewAction") },
@@ -128,6 +130,7 @@ function AdminWorkspaceFeature() {
             </>
           )}
         />
+        <Route path="assistance-requests" element={<AdminAssistanceRequestsFeature />} />
         <Route
           path="support"
           element={(

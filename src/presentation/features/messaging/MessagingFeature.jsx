@@ -35,11 +35,22 @@ function MessagingFeature({ role }) {
   const [readOnly, setReadOnly] = useState(false);
   const [historyReloadKey, setHistoryReloadKey] = useState(0);
   const [historyState, setHistoryState] = useState({ key: "", messages: [], error: "", readWarning: false });
+  const [contacts, setContacts] = useState([]);
 
-  const selectedConversation = useMemo(
-    () => conversations.find((conversation) => String(conversation.participant.id) === selectedUserId) ?? null,
-    [conversations, selectedUserId],
+  // People with an active care assignment but no conversation yet: the user
+  // can write the first message to them (pre-release INT-03).
+  const newContacts = useMemo(
+    () => contacts.filter((contact) => !conversations.some((conversation) => String(conversation.participant.id) === String(contact.id))),
+    [contacts, conversations],
   );
+
+  const selectedConversation = useMemo(() => {
+    const existing = conversations.find((conversation) => String(conversation.participant.id) === selectedUserId);
+    if (existing) return existing;
+    const contact = newContacts.find((item) => String(item.id) === selectedUserId);
+    return contact ? { participant: contact, last_message: null, isNew: true } : null;
+  }, [conversations, newContacts, selectedUserId]);
+  const isNewConversation = Boolean(selectedConversation?.isNew);
 
   const retryConversations = useCallback(() => {
     setConversationState({ loading: true, error: "" });
@@ -54,11 +65,9 @@ function MessagingFeature({ role }) {
         const list = response?.data?.conversations ?? [];
         setConversations(list);
         setConversationState({ loading: false, error: "" });
-        setSelectedUserId((currentId) => (
-          currentId && list.some((conversation) => String(conversation.participant.id) === currentId)
-            ? currentId
-            : ""
-        ));
+        // Keep the selection; a new contact stays selected until its first
+        // message turns it into a conversation.
+        setSelectedUserId((currentId) => currentId);
       })
       .catch((error) => {
         if (active) setConversationState({ loading: false, error: getErrorKind(error, "load") });
@@ -70,8 +79,20 @@ function MessagingFeature({ role }) {
   }, [messaging, reloadKey]);
 
   useEffect(() => {
+    let active = true;
+    // Without contacts the page still works for existing conversations.
+    messaging.listMessageContacts(role)
+      .then((response) => { if (active) setContacts(response?.data?.contacts ?? []); })
+      .catch(() => { if (active) setContacts([]); });
+    return () => { active = false; };
+  }, [messaging, role, reloadKey]);
+
+  useEffect(() => {
     if (!selectedUserId) return undefined;
     let active = true;
+    // A conversation that has not started has no history to load (the server
+    // answers 403 until the first message exists).
+    if (isNewConversation) return undefined;
     const requestKey = `${selectedUserId}:${historyReloadKey}`;
     messaging.getConversationHistory(selectedUserId)
       .then(async (response) => {
@@ -94,14 +115,14 @@ function MessagingFeature({ role }) {
         if (active) setHistoryState({ key: requestKey, messages: [], error: getErrorKind(error, "load"), readWarning: false });
       });
     return () => { active = false; };
-  }, [messaging, selectedUserId, user.id, historyReloadKey]);
+  }, [messaging, selectedUserId, user.id, historyReloadKey, isNewConversation]);
 
   const conversationLoading = conversationState.loading;
   const listError = conversationState.error;
   const historyKey = `${selectedUserId}:${historyReloadKey}`;
-  const historyBelongsToSelection = Boolean(selectedUserId) && historyState.key === historyKey;
+  const historyBelongsToSelection = !isNewConversation && Boolean(selectedUserId) && historyState.key === historyKey;
   const messages = historyBelongsToSelection ? historyState.messages : [];
-  const historyLoading = Boolean(selectedUserId) && !historyBelongsToSelection;
+  const historyLoading = !isNewConversation && Boolean(selectedUserId) && !historyBelongsToSelection;
   const historyError = historyBelongsToSelection ? historyState.error : "";
   const readWarning = historyBelongsToSelection && historyState.readWarning;
 
@@ -133,7 +154,9 @@ function MessagingFeature({ role }) {
         message_text: text,
       });
       const sentMessage = response?.data?.message;
-      if (sentMessage) setHistoryState((current) => ({ ...current, messages: [...current.messages, sentMessage] }));
+      // The first message of a new conversation is shown when the reloaded
+      // conversation list turns the contact into a conversation.
+      if (sentMessage && !isNewConversation) setHistoryState((current) => ({ ...current, messages: [...current.messages, sentMessage] }));
       setMessageText("");
       toast.success({ key: "messaging.sent" });
       retryConversations();
@@ -182,6 +205,25 @@ function MessagingFeature({ role }) {
                     </button>
                   </li>
                 ))}</ul>}
+          {!conversationLoading && !listError && newContacts.length > 0 && (
+            <div className="border-t border-border">
+              <h2 className="px-4 pt-4 text-sm font-bold">{t("messaging.startConversation")}</h2>
+              <p className="px-4 pt-1 text-xs text-text-secondary">{t("messaging.startConversationHint")}</p>
+              <ul className="mt-2 divide-y divide-border">{newContacts.map((contact) => (
+                <li key={contact.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selectedUserId === String(contact.id)}
+                    onClick={() => selectConversation(contact.id)}
+                    className="w-full px-4 py-3 text-start hover:bg-background focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary aria-pressed:bg-primary/10"
+                  >
+                    <span className="block truncate font-semibold">{contact.full_name}</span>
+                    <span className="mt-1 block text-xs text-text-secondary">{t(`roleHome.roles.${contact.role.toLowerCase()}.label`)}</span>
+                  </button>
+                </li>
+              ))}</ul>
+            </div>
+          )}
         </aside>
 
         <div className={`${selectedUserId ? "flex" : "hidden md:flex"} min-h-[32rem] min-w-0 flex-col`}>
@@ -195,7 +237,7 @@ function MessagingFeature({ role }) {
                 : <>
                   <div aria-live="polite" aria-label={t("messaging.messagesLabel")} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                     {readWarning && <p role="status" className="rounded-lg bg-warning/10 p-3 text-sm text-text-secondary">{t("messaging.readWarning")}</p>}
-                    {messages.length === 0 ? <p role="status" className="py-8 text-center text-sm text-text-secondary">{t("messaging.emptyMessages")}</p>
+                    {messages.length === 0 ? <p role="status" className="py-8 text-center text-sm text-text-secondary">{t(isNewConversation ? "messaging.newConversation" : "messaging.emptyMessages")}</p>
                       : messages.map((message) => {
                         const ownMessage = String(message.sender_id) === String(user.id);
                         return <article key={message.id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}>
