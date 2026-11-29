@@ -80,6 +80,14 @@ export async function updateUserStatus(userId, accountStatus) {
   return api.patch(`/api/admin/users/${userId}/status`, { account_status: accountStatus });
 }
 
+export async function listAdminAssistanceRequests() {
+  return api.get("/api/admin/assistance-requests");
+}
+
+export async function assignNgoToAssistanceRequest(requestId, ngoId) {
+  return api.patch(`/api/admin/assistance-requests/${requestId}/assign`, { ngo_id: ngoId });
+}
+
 export async function listNgos(params) {
   return api.get("/api/admin/ngos", { params });
 }

@@ -81,6 +81,7 @@ export function createApplicationServices(repositories) {
       getConversationHistory: execute(messaging.getConversationHistory),
       sendMessage: execute(messaging.sendMessage),
       markMessageRead: execute(messaging.markMessageRead),
+      listMessageContacts: execute(messaging.listMessageContacts),
     },
     notifications: {
       listNotifications: execute(notifications.listNotifications),
@@ -116,6 +117,8 @@ export function createApplicationServices(repositories) {
       listUsers: execute(admin.listUsers),
       updateUserStatus: execute(admin.updateUserStatus),
       listNgos: execute(admin.listNgos),
+      listAdminAssistanceRequests: execute(admin.listAdminAssistanceRequests),
+      assignNgoToAssistanceRequest: execute(admin.assignNgoToAssistanceRequest),
     },
     adminReports: {
       getPatientReport: execute(adminReports.getPatientReport),
