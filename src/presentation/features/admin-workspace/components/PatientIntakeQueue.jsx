@@ -1,6 +1,7 @@
 import { Button, Card, DescriptionList, EmptyState, LoadingState, SelectField, StatusBadge, TextField } from "@/presentation/components/ui";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
 import { doctorOptionLabel } from "./doctorOptionLabel";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 function answerText(t, answer, details) {
   const label = t(`patientWorkspace.answers.${answer}`);
@@ -12,6 +13,7 @@ function PatientIntakeQueue({
   onReasonChange, onDoctorChange, onStartReview, onAssign,
 }) {
   const specializationLabel = useSpecializationLabel();
+  useHighlightFromUrl(!loading && intakes.length > 0);
   if (loading) return <div id="admin-intakes"><LoadingState label={t("adminIntakes.loading")} /></div>;
   if (intakes.length === 0) return <div id="admin-intakes"><EmptyState title={t("adminIntakes.empty")} /></div>;
 
@@ -28,6 +30,7 @@ function PatientIntakeQueue({
         return (
           <Card
             key={intake.id}
+            data-highlight-id={intake.id}
             as="article"
             title={intake.patient_name}
             description={intake.patient_email}

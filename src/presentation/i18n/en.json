@@ -1238,6 +1238,7 @@
     "markAllRead": "Mark all as read",
     "markingAll": "Marking all as read...",
     "markRead": "Mark as read",
+    "open": "Open",
     "markingRead": "Marking as read...",
     "read": "Read",
     "unread": "Unread",
@@ -1260,6 +1261,30 @@
       "EMERGENCY_ALERT_DOCTOR_ASSIGNED": {
         "title": "A doctor is following your emergency alert",
         "message": "A doctor has been assigned to your emergency alert #{{id}} and will contact you soon. Keep your phone close."
+      },
+      "CARE_PATIENT_ASSIGNED": {
+        "title": "New patient assigned to you",
+        "message": "The administration assigned you a new patient. Open your patient list to review the file."
+      },
+      "ASSISTANCE_REQUEST_ASSIGNED_TO_NGO": {
+        "title": "New assistance request for your organization",
+        "message": "The administration assigned assistance request #{{id}} to your organization. Open it to review."
+      },
+      "ADMIN_EMERGENCY_ALERT_CREATED": {
+        "title": "New emergency alert",
+        "message": "Emergency alert #{{id}} is waiting for a doctor."
+      },
+      "ADMIN_PATIENT_INTAKE_SUBMITTED": {
+        "title": "New health form",
+        "message": "A patient submitted health form #{{id}}. It is waiting for review."
+      },
+      "ADMIN_JOIN_REQUEST_CREATED": {
+        "title": "New join request",
+        "message": "Join request #{{id}} is waiting for review."
+      },
+      "ADMIN_ASSISTANCE_REQUEST_CREATED": {
+        "title": "New assistance request",
+        "message": "Assistance request #{{id}} is waiting for an organization."
       },
       "CARE_DOCTOR_ASSIGNED": {
         "title": "A doctor has been assigned to your care",

@@ -4,9 +4,11 @@ import { Button, Card, EmptyState, ErrorState, LoadingState, SelectField, Status
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
 import { doctorOptionLabel } from "./doctorOptionLabel";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 function EmergencyAlertsSection({ t, alerts, doctors, selectedDoctorIds, busyId, loading, loadError, onDoctorChange, onRefresh, onAssign }) {
   const { dateTime } = useFormatDate();
+  useHighlightFromUrl(!loading && alerts.length > 0);
   const specializationLabel = useSpecializationLabel();
   const eligibleDoctors = doctors.filter((doctor) => isEmergencyEligibleSpecialization(doctor.specialization));
   const doctorOptions = eligibleDoctors.map((doctor) => ({
@@ -27,6 +29,7 @@ function EmergencyAlertsSection({ t, alerts, doctors, selectedDoctorIds, busyId,
                   return (
                     <Card
                       key={alert.id}
+                      data-highlight-id={alert.id}
                       as="article"
                       padding="sm"
                       titleLevel={3}

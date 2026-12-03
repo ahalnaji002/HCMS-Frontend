@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, SelectField, StatusBadge, TextField, useToast } from "@/presentation/components/ui";
 import { formatDateTime } from "@/presentation/utils/formatDate";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 function exactLocalDateTime(value) {
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return `${value}:00`;
@@ -50,6 +51,7 @@ function PatientRemindersFeature() {
   const [remindAt, setRemindAt] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  useHighlightFromUrl(!listState.loading && listState.reminders.length > 0);
   const [busyId, setBusyId] = useState("");
 
   useEffect(() => {
@@ -245,7 +247,7 @@ function PatientRemindersFeature() {
                     const referenceLabel = referenceLabelByKey.get(`${reminder.type}:${String(reminder.reference_id)}`);
                     const isPending = reminder.status === "PENDING";
                     return (
-                      <li key={reminder.id} className="py-4 first:pt-0 last:pb-0">
+                      <li key={reminder.id} data-highlight-id={reminder.id} className="py-4 first:pt-0 last:pb-0">
                         <article className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">

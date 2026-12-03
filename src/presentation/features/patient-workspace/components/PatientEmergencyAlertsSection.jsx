@@ -1,7 +1,9 @@
 import { Button, Card, ConfirmAction, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 function PatientEmergencyAlertsSection({ t, alerts, alertsLoading, alertsError, onRetryAlerts, onOpenDialog, cancellingAlertId, onCancelAlert }) {
+  useHighlightFromUrl(!alertsLoading && alerts.length > 0);
   const { dateTime } = useFormatDate();
 
   return (
@@ -18,7 +20,7 @@ function PatientEmergencyAlertsSection({ t, alerts, alertsLoading, alertsError, 
               : (
                 <ul className="space-y-3">
                   {alerts.map((alert) => (
-                    <li key={alert.id} className="rounded-xl border border-border bg-background px-4 py-3 text-sm">
+                    <li key={alert.id} data-highlight-id={alert.id} className="rounded-xl border border-border bg-background px-4 py-3 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-3">
                           <StatusBadge status={alert.status} labelPrefix="patientWorkspace.alertStatuses" />

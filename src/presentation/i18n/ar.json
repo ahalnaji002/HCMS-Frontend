@@ -1250,6 +1250,7 @@
     "markAllRead": "تحديد الكل كمقروء",
     "markingAll": "جارٍ تحديد الكل كمقروء...",
     "markRead": "تحديد كمقروء",
+    "open": "فتح",
     "markingRead": "جارٍ التحديث...",
     "read": "مقروء",
     "unread": "غير مقروء",
@@ -1272,6 +1273,30 @@
       "EMERGENCY_ALERT_DOCTOR_ASSIGNED": {
         "title": "طبيب يتابع تنبيهك الطارئ",
         "message": "تم تعيين طبيب لتنبيهك الطارئ رقم {{id}}، وسيتواصل معك قريبًا. أبقِ هاتفك قريبًا."
+      },
+      "CARE_PATIENT_ASSIGNED": {
+        "title": "تم تعيين مريض جديد لك",
+        "message": "أسندت إليك الإدارة مريضًا جديدًا. افتح قائمة مرضاك لمراجعة ملفه."
+      },
+      "ASSISTANCE_REQUEST_ASSIGNED_TO_NGO": {
+        "title": "طلب مساعدة جديد لمؤسستك",
+        "message": "أسندت الإدارة طلب المساعدة رقم {{id}} إلى مؤسستك. افتحه لمراجعته."
+      },
+      "ADMIN_EMERGENCY_ALERT_CREATED": {
+        "title": "تنبيه طارئ جديد",
+        "message": "التنبيه الطارئ رقم {{id}} بانتظار تعيين طبيب."
+      },
+      "ADMIN_PATIENT_INTAKE_SUBMITTED": {
+        "title": "نموذج صحي جديد",
+        "message": "أرسل مريض نموذجه الصحي (رقم {{id}}) وهو بانتظار المراجعة."
+      },
+      "ADMIN_JOIN_REQUEST_CREATED": {
+        "title": "طلب انضمام جديد",
+        "message": "طلب الانضمام رقم {{id}} بانتظار المراجعة."
+      },
+      "ADMIN_ASSISTANCE_REQUEST_CREATED": {
+        "title": "طلب مساعدة جديد",
+        "message": "طلب المساعدة رقم {{id}} بانتظار تعيين مؤسسة."
       },
       "CARE_DOCTOR_ASSIGNED": {
         "title": "تم تعيين طبيب لمتابعة حالتك",

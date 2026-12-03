@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Card, DescriptionList, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 function getErrorKind(error) {
   if (!error.response) return "network";
@@ -57,6 +58,7 @@ function PatientAssistanceRequestsFeature() {
   const currentResult = result.key === queryKey
     ? result
     : { requests: [], loading: true, errorKind: "" };
+  useHighlightFromUrl(!currentResult.loading && currentResult.requests.length > 0);
 
   return (
     <section aria-labelledby="patient-assistance-title">
@@ -68,7 +70,7 @@ function PatientAssistanceRequestsFeature() {
             : (
               <ul className="grid items-start gap-4 lg:grid-cols-2">
                 {currentResult.requests.map(({ request, resources, resourceErrorKind }) => (
-                  <li key={request.id}>
+                  <li key={request.id} data-highlight-id={request.id}>
                     <Card
                       as="article"
                       padding="sm"

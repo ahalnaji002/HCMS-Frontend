@@ -7,6 +7,7 @@ import {
 } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import { serverMessageKey } from "@/presentation/utils/serverMessages";
+import { useHighlightFromUrl } from "@/presentation/hooks/useHighlightFromUrl";
 
 // FR-6.4: the assigned Doctor moves an alert ASSIGNED -> IN_PROGRESS -> RESOLVED.
 const NEXT_STATUS = { ASSIGNED: "IN_PROGRESS", IN_PROGRESS: "RESOLVED" };
@@ -50,6 +51,7 @@ function DoctorEmergencyAlertCard({ t, alert, busy, disabled, onAdvance }) {
   return (
     <Card
       as="article"
+      data-highlight-id={alert.id}
       padding="sm"
       titleLevel={3}
       tone={active ? "danger" : "default"}
@@ -98,6 +100,7 @@ function DoctorEmergencyAlertsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busyId, setBusyId] = useState(null);
+  useHighlightFromUrl(!loading && alerts.length > 0);
 
   // Applies a list response; `isActive` drops results after unmount.
   const settleLoad = useCallback((request, isActive = () => true) => request

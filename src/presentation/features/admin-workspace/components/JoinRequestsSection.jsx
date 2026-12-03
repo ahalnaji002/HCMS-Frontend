@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Card, DescriptionList, EmptyState, ErrorState, LoadingState, TextareaField } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
 import useJoinRequests from "@/presentation/features/admin-workspace/useJoinRequests";
+import { useHighlightFromUrl, useHighlightId } from "@/presentation/hooks/useHighlightFromUrl";
 
 function RequestDetails({ request }) {
   const { t } = useTranslation();
@@ -43,6 +44,17 @@ function JoinRequestsSection() {
     approve, reject, setActiveRejectionId, changeRejectionDraft,
   } = useJoinRequests();
   const detailRef = useRef(null);
+  const highlightId = useHighlightId();
+  useHighlightFromUrl(!loading && requests.length > 0);
+
+  // A notification about a join request also opens its details.
+  useEffect(() => {
+    if (loading || !highlightId) return;
+    const request = requests.find((item) => String(item.id) === highlightId);
+    if (request) selectRequest(request);
+    // Only when the list arrives or the link changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, highlightId]);
 
   // Below xl the details panel sits under the list: bring it into view.
   function openDetails(request) {
@@ -68,6 +80,7 @@ function JoinRequestsSection() {
         {requests.map((request) => (
           <Card
             key={request.id}
+            data-highlight-id={request.id}
             as="article"
             padding="sm"
             tone={selectedRequest?.id === request.id ? "info" : "default"}
