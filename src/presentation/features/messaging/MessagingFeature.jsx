@@ -1,10 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Alert, Button, ErrorState, LoadingState, PageHeader, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import { useAuth } from "@/presentation/context/useAuth";
 import { serverMessageKey } from "@/presentation/utils/serverMessages";
+import { announceNotificationsChanged } from "@/presentation/features/notifications/notificationHelpers";
+
+// A message notification links here with "?with=<user id>" to open that
+// conversation.
+const WITH_PARAM = "with";
+
+// Messaging is asynchronous, but the open conversation checks for new
+// messages this often while the tab is visible, so replies show up without
+// reloading. A hidden tab does not poll; it checks as soon as it is shown.
+const CONVERSATION_POLL_MS = 5000;
+
+function sameMessages(current, next) {
+  return current.length === next.length && current.every((message, index) => (
+    String(message.id) === String(next[index].id) && Boolean(Number(message.is_read)) === Boolean(Number(next[index].is_read))
+  ));
+}
 
 function getErrorKind(error, action) {
   const status = error.response?.status;
@@ -36,6 +53,32 @@ function MessagingFeature({ role }) {
   const [historyReloadKey, setHistoryReloadKey] = useState(0);
   const [historyState, setHistoryState] = useState({ key: "", messages: [], error: "", readWarning: false });
   const [contacts, setContacts] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openWith = searchParams.get(WITH_PARAM);
+
+  const [openedWith, setOpenedWith] = useState(null);
+
+  // Open the conversation a notification points to (adjusting state while
+  // rendering, as React recommends). Also works when the page is already open.
+  if (openWith !== openedWith) {
+    setOpenedWith(openWith);
+    if (openWith) {
+      setSelectedUserId(openWith);
+      setSendError("");
+      setMessageText("");
+      setReadOnly(false);
+    }
+  }
+
+  // Then drop the parameter so a reload does not reopen it.
+  useEffect(() => {
+    if (!openWith) return;
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete(WITH_PARAM);
+      return next;
+    }, { replace: true });
+  }, [openWith, setSearchParams]);
 
   // People with an active care assignment but no conversation yet: the user
   // can write the first message to them (pre-release INT-03).
@@ -106,6 +149,8 @@ function MessagingFeature({ role }) {
           .map((result) => result.value?.data?.message)
           .filter(Boolean);
         if (readMessages.length) {
+          // Reading the messages also reads their notification on the server.
+          announceNotificationsChanged("messages");
           const readById = new Map(readMessages.map((message) => [String(message.id), message]));
           setHistoryState((current) => ({ ...current, messages: current.messages.map((message) => readById.get(String(message.id)) ?? message) }));
         }
@@ -115,6 +160,61 @@ function MessagingFeature({ role }) {
         if (active) setHistoryState({ key: requestKey, messages: [], error: getErrorKind(error, "load"), readWarning: false });
       });
     return () => { active = false; };
+  }, [messaging, selectedUserId, user.id, historyReloadKey, isNewConversation]);
+
+  // Keep the open conversation current (see CONVERSATION_POLL_MS).
+  useEffect(() => {
+    if (!selectedUserId || isNewConversation) return undefined;
+    let active = true;
+    let busy = false;
+    const requestKey = `${selectedUserId}:${historyReloadKey}`;
+
+    async function poll() {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const response = await messaging.getConversationHistory(selectedUserId);
+        if (!active) return;
+        const history = response?.data?.messages ?? [];
+        // Only refresh a conversation that loaded fine; errors keep their retry.
+        setHistoryState((current) => (current.key !== requestKey || current.error || sameMessages(current.messages, history)
+          ? current
+          : { ...current, messages: history }));
+        const latest = history.at(-1);
+        if (latest) {
+          setConversations((current) => current.map((conversation) => (
+            String(conversation.participant.id) === selectedUserId ? { ...conversation, last_message: latest } : conversation
+          )));
+        }
+
+        const unread = history.filter((message) => isUnreadReceivedMessage(message, user.id));
+        if (!unread.length) return;
+        const results = await Promise.allSettled(unread.map((message) => messaging.markMessageRead(message.id)));
+        if (!active) return;
+        const readById = new Map(results
+          .filter((result) => result.status === "fulfilled" && result.value?.data?.message)
+          .map((result) => [String(result.value.data.message.id), result.value.data.message]));
+        if (readById.size) {
+          announceNotificationsChanged("messages");
+          setHistoryState((current) => (current.key === requestKey
+            ? { ...current, messages: current.messages.map((message) => readById.get(String(message.id)) ?? message) }
+            : current));
+        }
+      } catch {
+        // A missed check is retried on the next one; what is shown stays.
+      } finally {
+        busy = false;
+      }
+    }
+
+    const timer = window.setInterval(poll, CONVERSATION_POLL_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") poll(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [messaging, selectedUserId, user.id, historyReloadKey, isNewConversation]);
 
   const conversationLoading = conversationState.loading;
