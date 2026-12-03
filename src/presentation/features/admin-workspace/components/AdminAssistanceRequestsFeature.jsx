@@ -5,6 +5,7 @@ import {
   Button, Card, DescriptionList, EmptyState, ErrorState, LoadingState, PageHeader, SelectField, StatusBadge, useToast,
 } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
+import { useHighlightFromUrl, useHighlightId } from "@/presentation/hooks/useHighlightFromUrl";
 
 const STATUS_FILTERS = ["ALL", "AWAITING_NGO", "PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED", "COMPLETED"];
 
@@ -22,11 +23,14 @@ function AdminAssistanceRequestsFeature() {
   const { admin } = useApplicationServices();
   const [state, setState] = useState({ loading: true, error: false, requests: [], ngos: [] });
   const [reloadKey, setReloadKey] = useState(0);
-  const [filter, setFilter] = useState("AWAITING_NGO");
+  const highlightId = useHighlightId();
+  // A linked request may already have an organization: show everything then.
+  const [filter, setFilter] = useState(highlightId ? "ALL" : "AWAITING_NGO");
   const [selectedNgos, setSelectedNgos] = useState({});
   const [busyId, setBusyId] = useState(null);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  useHighlightFromUrl(!state.loading && state.requests.length > 0);
 
   useEffect(() => {
     let active = true;
@@ -119,7 +123,7 @@ function AdminAssistanceRequestsFeature() {
                 {visible.map((request) => {
                   const assignable = awaitingNgo(request);
                   return (
-                    <Card key={request.id} as="article" padding="sm" tone={assignable ? "info" : "default"}>
+                    <Card key={request.id} data-highlight-id={request.id} as="article" padding="sm" tone={assignable ? "info" : "default"}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h2 className="font-bold">{t("adminAssistance.requestNumber", { id: request.id })} · {request.request_type}</h2>

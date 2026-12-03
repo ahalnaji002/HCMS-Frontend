@@ -18,19 +18,28 @@ export function notificationText(t, notification) {
   };
 }
 
-// Where a notification leads for each role. Anything without a better page
-// opens the role's notifications page.
+// Where a notification leads for each role. List pages get "?highlight=<id>"
+// so the page scrolls to the item and outlines it (useHighlightFromUrl).
+// Anything without a better page opens the role's notifications page.
+const highlight = (path) => (id) => `${path}?highlight=${id}`;
+
 const LINKS = {
-  EMERGENCY_ALERT: { PATIENT: "/patient/emergency-alerts", DOCTOR: "/doctor/emergency-alerts", ADMIN: "/admin/emergency-alerts" },
-  TREATMENT_PLAN: { PATIENT: "/patient/treatment-plans", DOCTOR: "/doctor/patients" },
+  EMERGENCY_ALERT: {
+    PATIENT: highlight("/patient/emergency-alerts"),
+    DOCTOR: highlight("/doctor/emergency-alerts"),
+    ADMIN: highlight("/admin/emergency-alerts"),
+  },
+  TREATMENT_PLAN: { PATIENT: highlight("/patient/treatment-plans"), DOCTOR: "/doctor/patients" },
   ASSISTANCE_REQUEST: {
-    PATIENT: "/patient/assistance-requests",
+    PATIENT: highlight("/patient/assistance-requests"),
     DOCTOR: "/doctor/patients",
     NGO: (id) => `/ngo/assistance-requests/${id}`,
-    ADMIN: "/admin/assistance-requests",
+    ADMIN: highlight("/admin/assistance-requests"),
   },
-  REMINDER: { PATIENT: "/patient/reminders" },
+  REMINDER: { PATIENT: highlight("/patient/reminders") },
   DOCTOR_PATIENT_ASSIGNMENT: { PATIENT: "/patient", DOCTOR: "/doctor/patients" },
+  PATIENT_INTAKE: { ADMIN: highlight("/admin/patient-intakes") },
+  JOIN_REQUEST: { ADMIN: highlight("/admin/join-requests") },
 };
 
 export function notificationLink(role, notification) {

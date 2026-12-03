@@ -75,7 +75,8 @@ test("opening a notification marks it read and goes to its page", async ({ page 
   await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
   await page.getByRole("region", { name: "Latest notifications" }).getByRole("button", { name: /emergency alert/ }).click();
 
-  await expect(page).toHaveURL(/\/patient\/emergency-alerts$/);
+  // The link names the alert; this mock has no alerts, so it stays in the URL.
+  await expect(page).toHaveURL(/\/patient\/emergency-alerts\?highlight=14$/);
   await expect(page.getByTestId("notification-badge")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible();
   expect(server.items[0].is_read).toBe(true);

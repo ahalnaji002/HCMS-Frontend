@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import {
-  NOTIFICATIONS_CHANGED_EVENT, announceNotificationsChanged, isRead, notificationText,
+  NOTIFICATIONS_CHANGED_EVENT, announceNotificationsChanged, isRead, notificationLink, notificationText,
 } from "./notificationHelpers";
 
 function getErrorKind(error) {
@@ -19,6 +20,7 @@ function NotificationsFeature({ role }) {
   const { dateTime } = useFormatDate();
   const { notifications } = useApplicationServices();
   const toast = useToast();
+  const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, error: "", items: [] });
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState("");
@@ -74,6 +76,19 @@ function NotificationsFeature({ role }) {
     }
   }
 
+  // Opening marks the notification read (quietly) and goes to its item.
+  async function openNotification(notification) {
+    if (!isRead(notification)) {
+      try {
+        await notifications.markNotificationRead(notification.id);
+        announceNotificationsChanged("page");
+      } catch {
+        // Still open the item; the unread state corrects itself on reload.
+      }
+    }
+    navigate(notificationLink(role, notification));
+  }
+
   async function markAllRead() {
     if (isBusy || unreadCount === 0) return;
     setMarkingAll(true);
@@ -126,11 +141,16 @@ function NotificationsFeature({ role }) {
                             <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text-secondary">{text.message}</p>
                             <time dateTime={notification.created_at} className="mt-3 block text-xs text-text-secondary">{dateTime(notification.created_at)}</time>
                           </article>
-                          {!read && (
-                            <Button variant="secondary" size="sm" loading={busyId === String(notification.id)} loadingText={t("notifications.markingRead")} disabled={isBusy} onClick={() => markRead(notification)}>
-                              {t("notifications.markRead")}
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            <Button size="sm" disabled={isBusy} onClick={() => openNotification(notification)}>
+                              {t("notifications.open")}
                             </Button>
-                          )}
+                            {!read && (
+                              <Button variant="secondary" size="sm" loading={busyId === String(notification.id)} loadingText={t("notifications.markingRead")} disabled={isBusy} onClick={() => markRead(notification)}>
+                                {t("notifications.markRead")}
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </li>
                     );

@@ -4,6 +4,7 @@ import { useApplicationServices } from "@/app/useApplicationServices";
 import { Alert, Button, Card, DescriptionList, EmptyState, ErrorState, LoadingState, PageHeader, SelectableCard, StatusBadge } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import PatientTreatmentResourceList from "@/presentation/features/patient-workspace/components/PatientTreatmentResourceList";
+import { useHighlightFromUrl, useHighlightId } from "@/presentation/hooks/useHighlightFromUrl";
 
 function apiError(error, t) {
   const status = error.response?.status;
@@ -30,6 +31,8 @@ function PatientTreatmentPlansSection() {
   const [relatedLoading, setRelatedLoading] = useState(false);
   const [relatedError, setRelatedError] = useState("");
   const [relatedItems, setRelatedItems] = useState([]);
+  const highlightId = useHighlightId();
+  useHighlightFromUrl(!loading && plans.length > 0);
 
   const loadPlans = useCallback(async (isActive = () => true) => {
     try {
@@ -53,6 +56,15 @@ function PatientTreatmentPlansSection() {
     Promise.resolve().then(() => loadPlans(() => active));
     return () => { active = false; };
   }, [loadPlans]);
+
+  // A notification about a plan also opens it.
+  useEffect(() => {
+    if (loading || !highlightId) return;
+    const plan = plans.find((item) => String(item.id) === highlightId);
+    if (plan) openPlan(plan);
+    // Only when the list arrives or the link changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, highlightId]);
 
   async function retryPlans() {
     setLoading(true);
@@ -144,7 +156,7 @@ function PatientTreatmentPlansSection() {
                   <Card title={t("patientTreatmentPlans.listTitle")} titleLevel={2} padding="sm">
                     <ul className="space-y-2">
                       {plans.map((plan) => (
-                        <li key={plan.id}>
+                        <li key={plan.id} data-highlight-id={plan.id}>
                           <SelectableCard
                             title={plan.title}
                             meta={planDates(plan)}
