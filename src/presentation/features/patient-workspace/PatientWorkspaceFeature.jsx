@@ -47,7 +47,7 @@ function PatientWorkspaceFeature() {
       actionLabel: t("attention.patient.viewAction"),
     }]),
     ...intakeItem,
-    ...(dashboard ? [{ id: "plans", tone: "info", count: dashboard.active_treatment_plans, title: t("attention.patient.activePlans"), href: "/patient/treatment-plans", actionLabel: t("attention.patient.viewAction") }] : []),
+    ...(dashboard ? [{ id: "plans", tone: "info", count: dashboard.active_treatment_plans, title: t("attention.patient.activePlans"), clearTitle: t("attention.patient.noActivePlans"), href: "/patient/treatment-plans", actionLabel: t("attention.patient.viewAction") }] : []),
   ];
 
   const pages = {

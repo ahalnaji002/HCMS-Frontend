@@ -1,5 +1,6 @@
 import { Button, Card, DescriptionList, EmptyState, LoadingState, SelectField, StatusBadge, TextField } from "@/presentation/components/ui";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
+import { doctorOptionLabel } from "./doctorOptionLabel";
 
 function answerText(t, answer, details) {
   const label = t(`patientWorkspace.answers.${answer}`);
@@ -17,7 +18,7 @@ function PatientIntakeQueue({
   const doctorOptions = doctors.map((doctor) => ({
     value: String(doctor.id),
     disabled: doctor.availability === "UNAVAILABLE",
-    label: `${doctor.full_name} — ${specializationLabel(doctor.specialization)} (${t(`adminIntakes.availabilityValues.${doctor.availability}`)}; ${doctor.active_assignment_count}/${doctor.capacity_limit ?? "∞"})`,
+    label: doctorOptionLabel(t, specializationLabel, doctor),
   }));
 
   return (

@@ -3,6 +3,7 @@ import EmergencyAlertContact from "@/presentation/components/common/EmergencyAle
 import { Button, Card, EmptyState, ErrorState, LoadingState, SelectField, StatusBadge } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
+import { doctorOptionLabel } from "./doctorOptionLabel";
 
 function EmergencyAlertsSection({ t, alerts, doctors, selectedDoctorIds, busyId, loading, loadError, onDoctorChange, onRefresh, onAssign }) {
   const { dateTime } = useFormatDate();
@@ -10,7 +11,7 @@ function EmergencyAlertsSection({ t, alerts, doctors, selectedDoctorIds, busyId,
   const eligibleDoctors = doctors.filter((doctor) => isEmergencyEligibleSpecialization(doctor.specialization));
   const doctorOptions = eligibleDoctors.map((doctor) => ({
     value: String(doctor.id),
-    label: `${doctor.full_name} — ${specializationLabel(doctor.specialization)} (${t(`adminIntakes.availabilityValues.${doctor.availability}`)}; ${doctor.active_assignment_count}/${doctor.capacity_limit ?? "∞"})`,
+    label: doctorOptionLabel(t, specializationLabel, doctor),
   }));
 
   return (
@@ -24,11 +25,22 @@ function EmergencyAlertsSection({ t, alerts, doctors, selectedDoctorIds, busyId,
                   const pending = alert.status === "PENDING_ASSIGNMENT";
                   const busy = busyId === `emergency-${alert.id}`;
                   return (
-                    <Card key={alert.id} as="article" padding="sm" tone={pending ? "danger" : "default"}>
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <EmergencyAlertContact t={t} phone={alert.phone} location={alert.location} />
-                        <StatusBadge status={alert.status} labelPrefix="patientWorkspace.alertStatuses" />
-                      </div>
+                    <Card
+                      key={alert.id}
+                      as="article"
+                      padding="sm"
+                      titleLevel={3}
+                      tone={pending ? "danger" : "default"}
+                      title={alert.patient_name || t("doctorEmergency.visitor")}
+                      actions={<StatusBadge status={alert.status} labelPrefix="patientWorkspace.alertStatuses" />}
+                    >
+                      <EmergencyAlertContact t={t} phone={alert.phone} location={alert.location} />
+                      {alert.assigned_doctor_name && (
+                        <p className="mt-3 text-sm text-text-primary">
+                          <span className="font-semibold">{t("adminIntakes.emergencyAssignedDoctor")}: </span>
+                          {alert.assigned_doctor_name}
+                        </p>
+                      )}
                       {alert.description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{alert.description}</p>}
                       {alert.sent_at && <p className="mt-2 text-xs text-text-secondary">{dateTime(alert.sent_at)}</p>}
                       {pending && (

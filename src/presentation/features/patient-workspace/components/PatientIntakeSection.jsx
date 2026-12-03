@@ -46,7 +46,7 @@ function PatientIntakeSection({
                   {form[`${name}_answer`] === "YES" && (
                     <TextareaField
                       name={`${name}_details`}
-                      label={t("patientWorkspace.detailsLabel", { field: t(`patientWorkspace.${ANSWER_LABELS[name]}`) })}
+                      label={t(`patientWorkspace.detailsLabels.${name}`)}
                       value={form[`${name}_details`] || ""}
                       onChange={onFieldChange}
                       required

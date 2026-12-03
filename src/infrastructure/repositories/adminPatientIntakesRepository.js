@@ -91,3 +91,7 @@ export async function assignNgoToAssistanceRequest(requestId, ngoId) {
 export async function listNgos(params) {
   return api.get("/api/admin/ngos", { params });
 }
+
+export async function listActivityLogs(params) {
+  return api.get("/api/admin/activity-logs", { params });
+}

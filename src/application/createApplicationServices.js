@@ -119,6 +119,7 @@ export function createApplicationServices(repositories) {
       listNgos: execute(admin.listNgos),
       listAdminAssistanceRequests: execute(admin.listAdminAssistanceRequests),
       assignNgoToAssistanceRequest: execute(admin.assignNgoToAssistanceRequest),
+      listActivityLogs: execute(admin.listActivityLogs),
     },
     adminReports: {
       getPatientReport: execute(adminReports.getPatientReport),

@@ -94,8 +94,8 @@ test.describe("notification text", () => {
     await useArabic(page);
     await openNotifications(page, notifications);
 
-    await expect(page.getByRole("heading", { name: "تحديث على بلاغ الطوارئ" })).toBeVisible();
-    await expect(page.getByText("حالة بلاغ الطوارئ رقم 12 الآن: قيد المتابعة.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "تحديث على تنبيهك الطارئ" })).toBeVisible();
+    await expect(page.getByText("حالة التنبيه الطارئ رقم 12 الآن: قيد المتابعة.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "تم تحديث خطتك العلاجية" })).toBeVisible();
     await expect(page.getByText("عدّل طبيبك الخطة العلاجية رقم 4.")).toBeVisible();
     await expect(page.getByText("IN_PROGRESS")).toHaveCount(0);

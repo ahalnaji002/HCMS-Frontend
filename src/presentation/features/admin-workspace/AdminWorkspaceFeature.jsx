@@ -12,6 +12,7 @@ import SystemSettingsFeature from "@/presentation/features/admin-workspace/compo
 import { AdminOrganizationsPage, AdminUsersPage } from "@/presentation/features/admin-workspace/components/UserManagementFeature";
 import AdminReportsFeature from "@/presentation/features/admin-workspace/components/AdminReportsFeature";
 import AdminAssistanceRequestsFeature from "@/presentation/features/admin-workspace/components/AdminAssistanceRequestsFeature";
+import ActivityLogFeature from "@/presentation/features/admin-workspace/components/ActivityLogFeature";
 import useAdminWorkspace from "@/presentation/features/admin-workspace/useAdminWorkspace";
 
 function AdminWorkspaceFeature() {
@@ -131,6 +132,7 @@ function AdminWorkspaceFeature() {
           )}
         />
         <Route path="assistance-requests" element={<AdminAssistanceRequestsFeature />} />
+        <Route path="activity-logs" element={<ActivityLogFeature />} />
         <Route
           path="support"
           element={(
