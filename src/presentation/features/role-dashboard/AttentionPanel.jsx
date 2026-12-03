@@ -16,8 +16,10 @@ const COUNT_TONES = {
 
 /**
  * "What needs my attention now?" cards for a role overview.
- * Items: { id, tone, count?, title, description, href?, actionLabel?, onAction? }
- * Items with a count of 0 are shown calmly after the ones that need action.
+ * Items: { id, tone, count?, title, clearTitle?, description, href?, actionLabel?, onAction? }
+ * Items with a count of 0 are shown calmly after the ones that need action,
+ * as "✓ title". Give clearTitle when a zero is not "done" (for example
+ * "No treatment plans yet"); it replaces the tick and the title.
  */
 function AttentionPanel({ t, items }) {
   if (!items || items.length === 0) return null;
@@ -59,7 +61,7 @@ function AttentionPanel({ t, items }) {
       {clear.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {clear.map((item) => (
-            <li key={item.id} className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-secondary">✓ {item.title}</li>
+            <li key={item.id} className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-secondary">{item.clearTitle || `✓ ${item.title}`}</li>
           ))}
         </ul>
       )}

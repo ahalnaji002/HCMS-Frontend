@@ -600,7 +600,11 @@
     }
   },
   "patientWorkspace": {
-    "detailsLabel": "{{field}}: details",
+    "detailsLabels": {
+      "chronic_conditions": "Name the condition",
+      "medications": "List the medicines you take",
+      "allergies": "Describe the allergy"
+    },
     "correctionLabel": "What should be corrected?",
     "sections": "Patient workspace navigation",
     "profile": "My profile",
@@ -879,7 +883,11 @@
     "emergencyDoctor": "Emergency doctor",
     "assignEmergency": "Assign emergency alert",
     "emergencyDoctorRequired": "Choose a doctor for this emergency alert.",
-    "emergencyAssigned": "Emergency alert assigned."
+    "emergencyAssigned": "Emergency alert assigned.",
+    "emergencyAssignedDoctor": "Responsible doctor",
+    "doctorLoad": "{{count}} of {{limit}} cases",
+    "doctorLoadUnlimited": "{{count}} cases (no limit)",
+    "overCapacity": "over capacity"
   },
   "adminAssistance": {
     "eyebrow": "Humanitarian support",
@@ -1187,6 +1195,7 @@
       "openAlert": "You have an open emergency alert",
       "noOpenAlert": "No open emergency alerts",
       "activePlans": "Active treatment plans",
+      "noActivePlans": "No treatment plans yet",
       "viewAction": "View"
     }
   },
@@ -1240,6 +1249,14 @@
         "title": "Emergency alert assigned to you",
         "message": "Emergency alert #{{id}} has been assigned to you. Open it to respond."
       },
+      "EMERGENCY_ALERT_DOCTOR_ASSIGNED": {
+        "title": "A doctor is following your emergency alert",
+        "message": "A doctor has been assigned to your emergency alert #{{id}} and will contact you soon. Keep your phone close."
+      },
+      "CARE_DOCTOR_ASSIGNED": {
+        "title": "A doctor has been assigned to your care",
+        "message": "The administration reviewed your health form and assigned a doctor to follow you. You can message them from the Messages page."
+      },
       "EMERGENCY_ALERT_STATUS_CHANGED": {
         "title": "Your emergency alert was updated",
         "message": "Emergency alert #{{id}} is now: {{status}}."
@@ -1275,6 +1292,64 @@
       "forbidden": "You do not have permission to view these notifications.",
       "loadFailed": "Could not load notifications. Try again.",
       "actionFailed": "Could not update notification status. Try again."
+    }
+  },
+  "activityLog": {
+    "description": "Who did what and when: sign-ins, account changes, care coordination and clinical changes. Only the event is recorded, never the content of a record.",
+    "action": "Activity type",
+    "allActions": "All activity",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "dateOrder": "The end date must not be before the start date.",
+    "showingPerson": "Showing activity by {{name}}",
+    "userNumber": "User #{{id}}",
+    "onlyThisPerson": "Only this person",
+    "clearFilters": "Clear filters",
+    "unknownActor": "Email not registered in the system",
+    "loading": "Loading activity log...",
+    "loadError": "Could not load the activity log. Try again.",
+    "empty": "No activity recorded yet.",
+    "noMatches": "No activity matches these filters.",
+    "total": "{{count}} entries",
+    "actions": {
+      "LOGIN_SUCCESS": "Signed in",
+      "LOGIN_FAILED": "Failed sign-in",
+      "CHANGE_PASSWORD": "Changed password",
+      "ACTIVATE_USER": "Activated an account",
+      "DEACTIVATE_USER": "Deactivated an account",
+      "APPROVE_JOIN_REQUEST": "Approved a join request",
+      "REJECT_JOIN_REQUEST": "Rejected a join request",
+      "START_INTAKE_REVIEW": "Started a health form review",
+      "CREATE_DOCTOR_PATIENT_ASSIGNMENT": "Assigned a doctor to a patient",
+      "UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS": "Changed a doctor assignment status",
+      "UPDATE_DOCTOR_WORKLOAD": "Changed a doctor's availability or capacity",
+      "ASSIGN_EMERGENCY_ALERT": "Assigned an emergency alert",
+      "UPDATE_EMERGENCY_STATUS": "Updated an emergency alert status",
+      "CREATE_MEDICAL_RECORD": "Created a medical record",
+      "UPDATE_MEDICAL_RECORD": "Updated a medical record",
+      "CREATE_DIAGNOSIS": "Recorded a diagnosis",
+      "CREATE_TREATMENT_PLAN": "Created a treatment plan",
+      "UPDATE_TREATMENT_PLAN": "Updated a treatment plan",
+      "CREATE_ASSISTANCE_REQUEST": "Created an assistance request",
+      "UPDATE_ASSISTANCE_STATUS": "Updated an assistance request status",
+      "CREATE_RESOURCE_ALLOCATION": "Allocated resources",
+      "UPDATE_RESOURCE_ALLOCATION": "Updated allocated resources",
+      "DELETE_RESOURCE_ALLOCATION": "Deleted allocated resources",
+      "UPDATE_SYSTEM_SETTING": "Changed a system setting"
+    },
+    "entities": {
+      "JOIN_REQUEST": "Join request",
+      "EMERGENCY_ALERT": "Emergency alert",
+      "ASSISTANCE_REQUEST": "Assistance request",
+      "RESOURCE_ALLOCATION": "Resource allocation",
+      "SYSTEM_SETTING": "Setting",
+      "USER": "User",
+      "DOCTOR_PATIENT_ASSIGNMENT": "Assignment",
+      "PATIENT_INTAKE": "Health form",
+      "DOCTOR": "Doctor",
+      "MEDICAL_RECORD": "Medical record",
+      "DOCTOR_DIAGNOSIS": "Diagnosis",
+      "TREATMENT_PLAN": "Treatment plan"
     }
   },
   "reminders": {

@@ -604,7 +604,11 @@
     }
   },
   "patientWorkspace": {
-    "detailsLabel": "{{field}}: التفاصيل",
+    "detailsLabels": {
+      "chronic_conditions": "اذكر المرض المزمن أو الحالة الصحية",
+      "medications": "اذكر الأدوية التي تتناولها",
+      "allergies": "اذكر نوع الحساسية"
+    },
     "correctionLabel": "ما الذي يجب تصحيحه؟",
     "sections": "التنقل في مساحة المريض",
     "profile": "ملفي الشخصي",
@@ -883,7 +887,11 @@
     "emergencyDoctor": "طبيب الحالة الطارئة",
     "assignEmergency": "إسناد التنبيه الطارئ",
     "emergencyDoctorRequired": "اختر طبيبًا لإسناد التنبيه الطارئ.",
-    "emergencyAssigned": "تم إسناد التنبيه الطارئ."
+    "emergencyAssigned": "تم إسناد التنبيه الطارئ.",
+    "emergencyAssignedDoctor": "الطبيب المسؤول",
+    "doctorLoad": "{{count}} من {{limit}} حالات",
+    "doctorLoadUnlimited": "{{count}} حالات (بلا حد)",
+    "overCapacity": "فوق السعة"
   },
   "adminAssistance": {
     "eyebrow": "الدعم الإنساني",
@@ -1199,6 +1207,7 @@
       "openAlert": "لديك تنبيه طوارئ مفتوح",
       "noOpenAlert": "لا توجد تنبيهات طوارئ مفتوحة",
       "activePlans": "الخطط العلاجية النشطة",
+      "noActivePlans": "لا توجد خطط علاجية بعد",
       "viewAction": "عرض"
     }
   },
@@ -1249,12 +1258,20 @@
     "retry": "حاول مجددًا",
     "events": {
       "EMERGENCY_ALERT_ASSIGNED": {
-        "title": "أُسند إليك بلاغ طوارئ",
-        "message": "أُسند إليك بلاغ الطوارئ رقم {{id}}. افتحه للاستجابة."
+        "title": "أُسند إليك تنبيه طارئ",
+        "message": "أُسند إليك التنبيه الطارئ رقم {{id}}. افتحه للاستجابة."
+      },
+      "EMERGENCY_ALERT_DOCTOR_ASSIGNED": {
+        "title": "طبيب يتابع تنبيهك الطارئ",
+        "message": "تم تعيين طبيب لتنبيهك الطارئ رقم {{id}}، وسيتواصل معك قريبًا. أبقِ هاتفك قريبًا."
+      },
+      "CARE_DOCTOR_ASSIGNED": {
+        "title": "تم تعيين طبيب لمتابعة حالتك",
+        "message": "راجعت الإدارة نموذجك الصحي وعيّنت طبيبًا لمتابعتك. يمكنك مراسلته من صفحة الرسائل."
       },
       "EMERGENCY_ALERT_STATUS_CHANGED": {
-        "title": "تحديث على بلاغ الطوارئ",
-        "message": "حالة بلاغ الطوارئ رقم {{id}} الآن: {{status}}."
+        "title": "تحديث على تنبيهك الطارئ",
+        "message": "حالة التنبيه الطارئ رقم {{id}} الآن: {{status}}."
       },
       "TREATMENT_PLAN_UPDATED": {
         "title": "تم تحديث خطتك العلاجية",
@@ -1287,6 +1304,64 @@
       "forbidden": "ليست لديك صلاحية عرض هذه الإشعارات.",
       "loadFailed": "تعذر تحميل الإشعارات. حاول مجددًا.",
       "actionFailed": "تعذر تحديث حالة الإشعار. حاول مجددًا."
+    }
+  },
+  "activityLog": {
+    "description": "من فعل ماذا ومتى: تسجيل الدخول، تغييرات الحسابات، تنسيق الرعاية والتغييرات الطبية. يُسجَّل الحدث فقط، دون محتوى السجلات.",
+    "action": "نوع النشاط",
+    "allActions": "كل الأنشطة",
+    "dateFrom": "من تاريخ",
+    "dateTo": "إلى تاريخ",
+    "dateOrder": "يجب ألا يسبق تاريخ النهاية تاريخ البداية.",
+    "showingPerson": "يعرض نشاط: {{name}}",
+    "userNumber": "المستخدم رقم {{id}}",
+    "onlyThisPerson": "نشاط هذا الشخص فقط",
+    "clearFilters": "إزالة عوامل التصفية",
+    "unknownActor": "بريد غير مسجّل في النظام",
+    "loading": "جارٍ تحميل سجل النشاط...",
+    "loadError": "تعذر تحميل سجل النشاط. حاول مجددًا.",
+    "empty": "لا يوجد نشاط مسجّل بعد.",
+    "noMatches": "لا يوجد نشاط يطابق عوامل التصفية.",
+    "total": "{{count}} نشاط",
+    "actions": {
+      "LOGIN_SUCCESS": "تسجيل دخول",
+      "LOGIN_FAILED": "محاولة دخول فاشلة",
+      "CHANGE_PASSWORD": "تغيير كلمة المرور",
+      "ACTIVATE_USER": "تفعيل حساب",
+      "DEACTIVATE_USER": "إيقاف حساب",
+      "APPROVE_JOIN_REQUEST": "قبول طلب انضمام",
+      "REJECT_JOIN_REQUEST": "رفض طلب انضمام",
+      "START_INTAKE_REVIEW": "بدء مراجعة نموذج صحي",
+      "CREATE_DOCTOR_PATIENT_ASSIGNMENT": "تعيين طبيب لمريض",
+      "UPDATE_DOCTOR_PATIENT_ASSIGNMENT_STATUS": "تغيير حالة تعيين طبيب",
+      "UPDATE_DOCTOR_WORKLOAD": "تعديل توفر طبيب وسعته",
+      "ASSIGN_EMERGENCY_ALERT": "إسناد تنبيه طارئ",
+      "UPDATE_EMERGENCY_STATUS": "تحديث حالة تنبيه طارئ",
+      "CREATE_MEDICAL_RECORD": "إنشاء سجل طبي",
+      "UPDATE_MEDICAL_RECORD": "تعديل سجل طبي",
+      "CREATE_DIAGNOSIS": "تسجيل تشخيص",
+      "CREATE_TREATMENT_PLAN": "إنشاء خطة علاجية",
+      "UPDATE_TREATMENT_PLAN": "تعديل خطة علاجية",
+      "CREATE_ASSISTANCE_REQUEST": "إنشاء طلب مساعدة",
+      "UPDATE_ASSISTANCE_STATUS": "تحديث حالة طلب مساعدة",
+      "CREATE_RESOURCE_ALLOCATION": "تخصيص موارد",
+      "UPDATE_RESOURCE_ALLOCATION": "تعديل موارد مخصصة",
+      "DELETE_RESOURCE_ALLOCATION": "حذف موارد مخصصة",
+      "UPDATE_SYSTEM_SETTING": "تعديل إعداد النظام"
+    },
+    "entities": {
+      "JOIN_REQUEST": "طلب انضمام",
+      "EMERGENCY_ALERT": "تنبيه طارئ",
+      "ASSISTANCE_REQUEST": "طلب مساعدة",
+      "RESOURCE_ALLOCATION": "تخصيص موارد",
+      "SYSTEM_SETTING": "إعداد",
+      "USER": "مستخدم",
+      "DOCTOR_PATIENT_ASSIGNMENT": "تعيين",
+      "PATIENT_INTAKE": "نموذج صحي",
+      "DOCTOR": "طبيب",
+      "MEDICAL_RECORD": "سجل طبي",
+      "DOCTOR_DIAGNOSIS": "تشخيص",
+      "TREATMENT_PLAN": "خطة علاجية"
     }
   },
   "reminders": {

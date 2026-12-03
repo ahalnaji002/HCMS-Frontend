@@ -43,7 +43,7 @@ const roleNavigation = {
     { label: "roleNavigation.admin.userManagement", href: "/admin/users", available: true },
     { label: "roleNavigation.admin.assistanceRequests", href: "/admin/assistance-requests", available: true },
     { label: "roleNavigation.admin.reports", href: "/admin/reports", available: true },
-    { label: "roleNavigation.admin.activityLogs" },
+    { label: "roleNavigation.admin.activityLogs", href: "/admin/activity-logs", available: true },
     { label: "roleNavigation.admin.settings", href: "/admin/settings", available: true },
     { label: "roleNavigation.admin.notifications", href: "/admin/notifications", available: true },
   ],
