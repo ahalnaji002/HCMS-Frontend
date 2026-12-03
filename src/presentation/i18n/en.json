@@ -1244,6 +1244,14 @@
     "loading": "Loading notifications...",
     "empty": "You have no notifications yet.",
     "retry": "Try again",
+    "bell": {
+      "label": "Notifications",
+      "labelWithCount": "Notifications, {{count}} unread",
+      "title": "Latest notifications",
+      "viewAll": "View all notifications",
+      "loadError": "Could not load notifications.",
+      "newArrived": "You have a new notification."
+    },
     "events": {
       "EMERGENCY_ALERT_ASSIGNED": {
         "title": "Emergency alert assigned to you",

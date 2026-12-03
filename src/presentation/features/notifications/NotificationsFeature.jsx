@@ -3,24 +3,9 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
-
-function isRead(notification) {
-  return notification.is_read === true || notification.is_read === 1 || notification.is_read === "1";
-}
-
-// The server stores English text. When it also sends the event, build the
-// text in the reader's language; otherwise show what the server sent.
-function notificationText(t, notification) {
-  const { event, event_status: status, reference_id: id } = notification;
-  if (!event || !t(`notifications.events.${event}.title`, { defaultValue: "" })) {
-    return { title: notification.title, message: notification.message };
-  }
-  const values = { id, status: status ? t(`notifications.statuses.${status}`, { defaultValue: status }) : "" };
-  return {
-    title: t(`notifications.events.${event}.title`, values),
-    message: t(`notifications.events.${event}.message`, values),
-  };
-}
+import {
+  NOTIFICATIONS_CHANGED_EVENT, announceNotificationsChanged, isRead, notificationText,
+} from "./notificationHelpers";
 
 function getErrorKind(error) {
   if (!error.response) return "network";
@@ -52,6 +37,15 @@ function NotificationsFeature({ role }) {
     return () => { active = false; };
   }, [notifications, reloadKey]);
 
+  // The header bell can mark notifications read too; reload when it does.
+  useEffect(() => {
+    function onChanged(event) {
+      if (event.detail?.source !== "page") setReloadKey((key) => key + 1);
+    }
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, onChanged);
+  }, []);
+
   const roleKey = role.toLowerCase();
   const unreadCount = state.items.filter((notification) => !isRead(notification)).length;
   const isBusy = Boolean(busyId) || markingAll;
@@ -71,6 +65,7 @@ function NotificationsFeature({ role }) {
         ...current,
         items: current.items.map((item) => (String(item.id) === String(notification.id) ? updated : item)),
       }));
+      announceNotificationsChanged("page");
       toast.success({ key: "notifications.notices.readOne" });
     } catch {
       toast.error({ key: "notifications.errors.actionFailed" });
@@ -88,6 +83,7 @@ function NotificationsFeature({ role }) {
         ...current,
         items: current.items.map((notification) => (isRead(notification) ? notification : { ...notification, is_read: true })),
       }));
+      announceNotificationsChanged("page");
       toast.success({ key: "notifications.notices.readAll" });
     } catch {
       toast.error({ key: "notifications.errors.actionFailed" });

@@ -7,6 +7,7 @@ import ThemeToggle from "@/presentation/components/common/ThemeToggle";
 import Logo from "@/presentation/components/common/Logo";
 import { useTheme } from "@/presentation/context/ThemeContext";
 import roleNavigation from "@/presentation/layouts/roleNavigation";
+import NotificationBell from "@/presentation/features/notifications/NotificationBell";
 
 function RoleLayout({ children, mainClassName, role }) {
   const { t } = useTranslation();
@@ -79,6 +80,7 @@ function RoleLayout({ children, mainClassName, role }) {
           <div className="flex items-center gap-2 md:gap-3">
             <LanguageToggle />
             <ThemeToggle />
+            <NotificationBell role={role} />
             <div className="relative" ref={accountMenuRef}>
               <button
                 type="button"

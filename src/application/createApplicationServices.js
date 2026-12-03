@@ -85,6 +85,7 @@ export function createApplicationServices(repositories) {
     },
     notifications: {
       listNotifications: execute(notifications.listNotifications),
+      getUnreadNotificationCount: execute(notifications.getUnreadNotificationCount),
       markNotificationRead: execute(notifications.markNotificationRead),
       markAllNotificationsRead: execute(notifications.markAllNotificationsRead),
     },
