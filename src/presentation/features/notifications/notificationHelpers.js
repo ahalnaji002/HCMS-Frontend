@@ -40,6 +40,11 @@ const LINKS = {
   DOCTOR_PATIENT_ASSIGNMENT: { PATIENT: "/patient", DOCTOR: "/doctor/patients" },
   PATIENT_INTAKE: { ADMIN: highlight("/admin/patient-intakes") },
   JOIN_REQUEST: { ADMIN: highlight("/admin/join-requests") },
+  // A conversation is named by the other participant's user id.
+  CONVERSATION: {
+    PATIENT: (id) => `/patient/messages?with=${id}`,
+    DOCTOR: (id) => `/doctor/messages?with=${id}`,
+  },
 };
 
 export function notificationLink(role, notification) {

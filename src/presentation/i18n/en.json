@@ -1262,6 +1262,10 @@
         "title": "A doctor is following your emergency alert",
         "message": "A doctor has been assigned to your emergency alert #{{id}} and will contact you soon. Keep your phone close."
       },
+      "NEW_MESSAGE": {
+        "title": "New message",
+        "message": "You have a new message. Open the conversation to reply."
+      },
       "CARE_PATIENT_ASSIGNED": {
         "title": "New patient assigned to you",
         "message": "The administration assigned you a new patient. Open your patient list to review the file."
