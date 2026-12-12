@@ -76,6 +76,8 @@ function ChangePasswordDialog({ onClose }) {
   // Translation keys rather than text, so a shown error follows the language.
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  // A new object after every rejected save, so focus moves even if nothing changed.
+  const [rejection, setRejection] = useState(null);
   // Read by the dialog events, which must see the value before the next render.
   const savingRef = useRef(false);
 
@@ -84,6 +86,14 @@ function ChangePasswordDialog({ onClose }) {
     // showModal() picks the header's Close button; autoFocus runs too early.
     formRef.current.elements.namedItem("current_password").focus();
   }, []);
+
+  // Runs after the errors are on screen, so the focused field is announced with
+  // its message. Errors that belong to no field leave focus on Save to retry.
+  useEffect(() => {
+    if (!rejection) return;
+    const form = formRef.current;
+    (form.querySelector('[aria-invalid="true"]') ?? form.querySelector('[type="submit"]')).focus();
+  }, [rejection]);
 
   // Optional: the page may be gone by the time a pending save settles.
   const close = () => dialogRef.current?.close();
@@ -94,7 +104,10 @@ function ChangePasswordDialog({ onClose }) {
     const invalid = validate(form);
     setFieldErrors(invalid);
     setFormError(null);
-    if (Object.keys(invalid).length > 0) return;
+    if (Object.keys(invalid).length > 0) {
+      setRejection({});
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -103,6 +116,7 @@ function ChangePasswordDialog({ onClose }) {
       const { type, fieldErrors: errors } = normalizeApiError(requestError);
       const rejected = serverFieldErrors(errors);
       setFieldErrors(rejected);
+      setRejection({});
       if (Object.keys(rejected).length === 0) setFormError(failureKeys[type] ?? "passwordChange.failed");
       return;
     } finally {

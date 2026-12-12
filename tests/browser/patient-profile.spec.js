@@ -270,7 +270,7 @@ test("each password field has its own show and hide toggle that does not submit"
 });
 
 const passwordFailures = [
-  { name: "wrong current password", shows: "The current password is incorrect.", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
+  { name: "wrong current password", field: "Current password", shows: "The current password is incorrect.", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
   { name: "inactive account", shows: "Your account is not allowed to change its password.", status: 403, json: { success: false, message: "Account is not active" } },
   { name: "rate limit", shows: "Too many attempts. Wait a few minutes, then try again.", status: 429, json: { success: false, message: "Too many requests, please try again later" } },
   { name: "server error", shows: "The server could not change your password. Try again.", status: 500, json: { success: false, message: "Internal server error" } },
@@ -296,6 +296,8 @@ for (const failure of passwordFailures) {
     await expect(ui.dialog).toBeVisible();
     await expect(ui.field("Current password")).toHaveValue("Current-pass1");
     await expect(ui.save).toBeEnabled();
+    // A wrong password is fixed in its field; anything else is retried with Save.
+    await expect(failure.field ? ui.field(failure.field) : ui.save).toBeFocused();
     await expect(page).toHaveURL(/\/patient\/profile$/);
     expect(await page.evaluate(() => localStorage.getItem("hcms_access_token"))).toBe(token);
 
@@ -408,6 +410,9 @@ const clientCases = [
   { name: "a confirmation that does not match", values: ["Current-pass1", "Brand-new-pass2", "Brand-new-pass3"], errors: [null, null, "The passwords do not match."] },
 ];
 
+const expectFirstErrorFocused = (ui, errors) =>
+  expect(ui.field(passwordFields[errors.findIndex(Boolean)])).toBeFocused();
+
 async function expectFieldErrors(ui, errors) {
   for (const [index, name] of passwordFields.entries()) {
     if (errors[index]) {
@@ -434,10 +439,21 @@ for (const invalid of clientCases) {
     for (const [index, name] of passwordFields.entries()) await ui.field(name).fill(invalid.values[index]);
     await ui.save.click();
     await expectFieldErrors(ui, invalid.errors);
+    await expectFirstErrorFocused(ui, invalid.errors);
     await expect(ui.dialog).toBeVisible();
     expect(requests).toBe(0);
   });
 }
+
+test("saving again with the same errors moves focus back to the field", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await ui.open.click();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await ui.save.click();
+    await expect(ui.field("Current password")).toBeFocused();
+  }
+});
 
 test("a password field error goes away when the field is edited, and on reopening", async ({ page }) => {
   await setupPatient(page);
@@ -497,6 +513,7 @@ for (const [number, rejection] of serverCases.entries()) {
     await fillPasswords(ui);
     await ui.save.click();
     await expectFieldErrors(ui, rejection.shown);
+    await expectFirstErrorFocused(ui, rejection.shown);
     await expect(ui.dialog).toBeVisible();
     await expect(ui.field("Current password")).toHaveValue("Current-pass1");
     await expect(page).toHaveURL(/\/patient\/profile$/);
