@@ -1,0 +1,99 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useApplicationServices } from "@/app/useApplicationServices";
+import { Alert, Button, useToast } from "@/presentation/components/ui";
+import PasswordField from "@/presentation/features/password-change/PasswordField";
+
+const emptyForm = { current_password: "", new_password: "", new_password_confirmation: "" };
+
+function ChangePasswordDialog({ onClose }) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const { profile } = useApplicationServices();
+  const toast = useToast();
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Read by the dialog events, which must see the value before the next render.
+  const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (!dialogRef.current.open) dialogRef.current.showModal();
+  }, []);
+
+  // Optional: the page may be gone by the time a pending save settles.
+  const close = () => dialogRef.current?.close();
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setError(false);
+    try {
+      await profile.changeOwnPassword(form);
+    } catch {
+      setError(true);
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+    // Close first: an open modal dialog covers the toast and makes it inert.
+    close();
+    toast.success({ key: "passwordChange.success" });
+  }
+
+  // The dialog stays until the request settles, so its result is never lost.
+  function handleCancel(event) {
+    if (savingRef.current) event.preventDefault();
+  }
+
+  // The browser may close anyway on a repeated Escape: open it again.
+  function handleClose() {
+    if (savingRef.current) dialogRef.current.showModal();
+    else onClose();
+  }
+
+  const fields = [
+    { name: "current_password", label: t("passwordChange.currentPassword"), autoComplete: "current-password", toggleLabel: t("passwordChange.showCurrentPassword") },
+    { name: "new_password", label: t("passwordChange.newPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showNewPassword") },
+    { name: "new_password_confirmation", label: t("passwordChange.confirmPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showConfirmPassword") },
+  ];
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onCancel={handleCancel}
+      onClose={handleClose}
+      aria-labelledby={titleId}
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-black/60"
+    >
+      <div className="p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id={titleId} className="text-xl font-bold">{t("passwordChange.dialogTitle")}</h2>
+          <Button variant="secondary" size="sm" onClick={close} disabled={saving}>{t("passwordChange.close")}</Button>
+        </div>
+        <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
+          {error && <Alert tone="error">{t("passwordChange.failed")}</Alert>}
+          {fields.map(({ name, ...field }) => (
+            <PasswordField
+              key={name}
+              name={name}
+              {...field}
+              value={form[name]}
+              onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))}
+            />
+          ))}
+          <div className="mt-1 flex flex-wrap gap-3">
+            <Button type="submit" loading={saving} loadingText={t("passwordChange.saving")}>{t("passwordChange.save")}</Button>
+            <Button variant="secondary" onClick={close} disabled={saving}>{t("passwordChange.cancel")}</Button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  );
+}
+
+export default ChangePasswordDialog;

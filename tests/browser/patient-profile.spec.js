@@ -177,3 +177,213 @@ test("profile access loss after loading clears the previously visible profile", 
   await expect(section.getByText("123456789")).toHaveCount(0);
   await expect(section.getByText("Should not remain visible")).toHaveCount(0);
 });
+
+const passwordFields = ["Current password", "New password", "Confirm new password"];
+
+function passwordUi(page) {
+  const card = page.getByRole("region", { name: "Password", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Change password" });
+  return {
+    card,
+    dialog,
+    open: card.getByRole("button", { name: "Change password" }),
+    field: (name) => dialog.getByLabel(name, { exact: true }),
+    save: dialog.getByRole("button", { name: "Save password" }),
+  };
+}
+
+test("the Password card shows a mask and opens a dialog with the three password fields", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await expect(ui.card.getByText("••••••••")).toBeVisible();
+  await expect(page.locator("#patient-profile form")).toHaveCount(0);
+  await expect(ui.dialog).toBeHidden();
+  await ui.open.click();
+  await expect(ui.dialog).toBeVisible();
+  for (const name of passwordFields) {
+    await expect(ui.field(name)).toHaveAttribute("type", "password");
+  }
+  await expect(ui.field("Current password")).toHaveAttribute("autocomplete", "current-password");
+  await expect(ui.field("New password")).toHaveAttribute("autocomplete", "new-password");
+  await expect(ui.field("Confirm new password")).toHaveAttribute("autocomplete", "new-password");
+  await expect(ui.save).toBeVisible();
+  await expect(ui.dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await expect(ui.dialog.getByRole("button", { name: "Close" })).toBeVisible();
+});
+
+async function fillPasswords(ui, current = "Current-pass1", next = "Brand-new-pass2") {
+  await ui.field("Current password").fill(current);
+  await ui.field("New password").fill(next);
+  await ui.field("Confirm new password").fill(next);
+}
+
+const passwordPayload = {
+  current_password: "Current-pass1",
+  new_password: "Brand-new-pass2",
+  new_password_confirmation: "Brand-new-pass2",
+};
+
+test("a successful password change sends three fields and keeps the patient signed in", async ({ page }) => {
+  await setupPatient(page);
+  const sent = [];
+  await page.route("**/api/profile/password", (route) => {
+    sent.push({ method: route.request().method(), body: route.request().postDataJSON() });
+    return route.fulfill({ json: { success: true, message: "Password changed successfully" } });
+  });
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await fillPasswords(ui);
+  await ui.save.click();
+  await expect(page.getByRole("status").filter({ hasText: "Your password was changed." })).toBeVisible();
+  await expect(ui.dialog).toBeHidden();
+  expect(sent).toEqual([{ method: "PATCH", body: passwordPayload }]);
+  await expect(page).toHaveURL(/\/patient\/profile$/);
+  expect(await page.evaluate(() => localStorage.getItem("hcms_access_token"))).toBe(token);
+});
+
+test("each password field has its own show and hide toggle that does not submit", async ({ page }) => {
+  await setupPatient(page);
+  let requests = 0;
+  await page.route("**/api/profile/password", (route) => {
+    requests += 1;
+    return route.fulfill({ json: { success: true } });
+  });
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await fillPasswords(ui);
+  const toggles = ["Show current password", "Show new password", "Show password confirmation"];
+  for (const [index, label] of toggles.entries()) {
+    const toggle = ui.dialog.getByRole("button", { name: label });
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    for (const [other, name] of passwordFields.entries()) {
+      await expect(ui.field(name)).toHaveAttribute("type", other === index ? "text" : "password");
+    }
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(ui.field(passwordFields[index])).toHaveAttribute("type", "password");
+  }
+  await expect(ui.dialog).toBeVisible();
+  expect(requests).toBe(0);
+});
+
+const passwordFailures = [
+  { name: "wrong current password", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
+  { name: "inactive account", status: 403, json: { success: false, message: "Account is not active" } },
+  { name: "rate limit", status: 429, json: { success: false, message: "Too many requests, please try again later" } },
+  { name: "server error", status: 500, json: { success: false, message: "Internal server error" } },
+  { name: "network failure" },
+];
+
+for (const failure of passwordFailures) {
+  test(`password change ${failure.name} keeps the dialog open and the patient signed in`, async ({ page }) => {
+    await setupPatient(page);
+    let failed = true;
+    await page.route("**/api/profile/password", (route) => {
+      if (!failed) return route.fulfill({ json: { success: true } });
+      return failure.status
+        ? route.fulfill({ status: failure.status, json: failure.json })
+        : route.abort("internetdisconnected");
+    });
+    const ui = passwordUi(page);
+    await ui.open.click();
+    await fillPasswords(ui);
+    await ui.save.click();
+    await expect(ui.dialog.getByRole("alert")).toContainText("We could not change your password.");
+    await expect(ui.dialog).toBeVisible();
+    await expect(ui.field("Current password")).toHaveValue("Current-pass1");
+    await expect(ui.save).toBeEnabled();
+    await expect(page).toHaveURL(/\/patient\/profile$/);
+    expect(await page.evaluate(() => localStorage.getItem("hcms_access_token"))).toBe(token);
+
+    failed = false;
+    await ui.save.click();
+    await expect(ui.dialog).toBeHidden();
+  });
+}
+
+test("while the password is saving, Save shows progress and the dialog cannot be dismissed", async ({ page }) => {
+  await setupPatient(page);
+  let requests = 0;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route("**/api/profile/password", async (route) => {
+    requests += 1;
+    await held;
+    await route.fulfill({ json: { success: true } });
+  });
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await fillPasswords(ui);
+  await ui.save.click();
+
+  const saving = ui.dialog.getByRole("button", { name: "Saving..." });
+  await expect(saving).toBeDisabled();
+  await expect(saving).toHaveAttribute("aria-busy", "true");
+  await expect(ui.dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await expect(ui.dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+  // Chromium lets a second Escape bypass a cancelled close request.
+  for (let press = 0; press < 3; press += 1) await page.keyboard.press("Escape");
+  await ui.field("Confirm new password").press("Enter");
+  await expect(ui.dialog).toBeVisible();
+  await expect(saving).toBeDisabled();
+  expect(requests).toBe(1);
+
+  release();
+  await expect(page.getByRole("status").filter({ hasText: "Your password was changed." })).toBeVisible();
+  await expect(ui.dialog).toBeHidden();
+});
+
+test("Escape, Cancel and Close dismiss the password dialog and clear it, a backdrop click does not", async ({ page }) => {
+  await setupPatient(page);
+  await page.route("**/api/profile/password", (route) => route.fulfill({ status: 500, json: { success: false } }));
+  const ui = passwordUi(page);
+  const dismissals = [
+    () => page.keyboard.press("Escape"),
+    () => ui.dialog.getByRole("button", { name: "Cancel" }).click(),
+    () => ui.dialog.getByRole("button", { name: "Close" }).click(),
+  ];
+  await ui.open.click();
+  for (const dismiss of dismissals) {
+    await fillPasswords(ui);
+    await ui.dialog.getByRole("button", { name: "Show new password" }).click();
+    await ui.save.click();
+    await expect(ui.dialog.getByRole("alert")).toBeVisible();
+
+    // A click on the dimmed page behind the dialog must not lose what was typed.
+    await page.mouse.click(5, 5);
+    await expect(ui.dialog).toBeVisible();
+    await expect(ui.field("Current password")).toHaveValue("Current-pass1");
+
+    await dismiss();
+    await expect(ui.dialog).toBeHidden();
+    await ui.open.click();
+    for (const name of passwordFields) {
+      await expect(ui.field(name)).toHaveValue("");
+      await expect(ui.field(name)).toHaveAttribute("type", "password");
+    }
+    await expect(ui.dialog.getByRole("button", { name: "Show new password" })).toHaveAttribute("aria-pressed", "false");
+    await expect(ui.dialog.getByRole("alert")).toHaveCount(0);
+  }
+});
+
+test("the Password card and dialog work in Arabic, right to left, within the screen", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("hcms-language", "ar"));
+  await setupPatient(page);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  const card = page.getByRole("region", { name: "كلمة المرور", exact: true });
+  await card.getByRole("button", { name: "تغيير كلمة المرور" }).click();
+  const dialog = page.getByRole("dialog", { name: "تغيير كلمة المرور" });
+  for (const name of ["كلمة المرور الحالية", "كلمة المرور الجديدة", "تأكيد كلمة المرور الجديدة"]) {
+    await expect(dialog.getByLabel(name, { exact: true })).toBeInViewport();
+  }
+  for (const name of ["إظهار كلمة المرور الحالية", "حفظ كلمة المرور", "إلغاء", "إغلاق"]) {
+    await expect(dialog.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: test.info().outputPath("password-dialog-ar.png") });
+  await dialog.getByRole("button", { name: "إلغاء" }).click();
+  await page.screenshot({ path: test.info().outputPath("password-card-ar.png"), fullPage: true });
+});

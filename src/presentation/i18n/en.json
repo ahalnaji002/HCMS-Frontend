@@ -1663,6 +1663,23 @@
       "server": "Could not send the alert. Try again."
     }
   },
+  "passwordChange": {
+    "title": "Password",
+    "open": "Change password",
+    "dialogTitle": "Change password",
+    "close": "Close",
+    "cancel": "Cancel",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "showCurrentPassword": "Show current password",
+    "showNewPassword": "Show new password",
+    "showConfirmPassword": "Show password confirmation",
+    "save": "Save password",
+    "saving": "Saving...",
+    "success": "Your password was changed.",
+    "failed": "We could not change your password. Check your details and try again."
+  },
   "ui": {
     "confirm": "Confirm",
     "refresh": "Refresh",

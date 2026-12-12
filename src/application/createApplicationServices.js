@@ -5,7 +5,7 @@ function execute(repositoryOperation) {
 }
 
 export function createApplicationServices(repositories) {
-  const { admin, adminReports, auth, dashboard, doctorWorkspace, ngoWorkspace, patientIntake, patientWorkspace, publicEmergency, messaging, notifications, reminders, session } = repositories;
+  const { admin, adminReports, auth, dashboard, doctorWorkspace, ngoWorkspace, patientIntake, patientWorkspace, profile, publicEmergency, messaging, notifications, reminders, session } = repositories;
 
   return {
     session,
@@ -20,6 +20,9 @@ export function createApplicationServices(repositories) {
       getPatientIntake: execute(patientIntake.getPatientIntake),
       submitPatientIntake: execute(patientIntake.submitPatientIntake),
       updatePatientIntake: execute(patientIntake.updatePatientIntake),
+    },
+    profile: {
+      changeOwnPassword: execute(profile.changeOwnPassword),
     },
     patientWorkspace: {
       getOwnProfile: execute(patientWorkspace.getOwnProfile),
