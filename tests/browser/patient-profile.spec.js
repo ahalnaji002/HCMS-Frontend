@@ -383,7 +383,4 @@ test("the Password card and dialog work in Arabic, right to left, within the scr
   }
   const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: test.info().outputPath("password-dialog-ar.png") });
-  await dialog.getByRole("button", { name: "إلغاء" }).click();
-  await page.screenshot({ path: test.info().outputPath("password-card-ar.png"), fullPage: true });
 });
