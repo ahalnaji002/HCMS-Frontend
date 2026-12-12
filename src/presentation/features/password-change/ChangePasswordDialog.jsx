@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, useToast } from "@/presentation/components/ui";
 import PasswordField from "@/presentation/features/password-change/PasswordField";
 import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
@@ -13,9 +14,8 @@ function validate({ current_password, new_password, new_password_confirmation })
   if (!current_password) errors.current_password = "passwordChange.errors.currentRequired";
 
   if (!new_password) errors.new_password = "passwordChange.errors.newRequired";
-  else if (new_password.length < 8 || !/[A-Z]/.test(new_password) || !/[a-z]/.test(new_password) || !/\d/.test(new_password)) {
-    errors.new_password = "passwordChange.errors.newPolicy";
-  } else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
+  else if (!meetsPasswordPolicy(new_password)) errors.new_password = "passwordChange.errors.newPolicy";
+  else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
 
   if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
   else if (new_password_confirmation !== new_password) errors.new_password_confirmation = "passwordChange.errors.mismatch";
