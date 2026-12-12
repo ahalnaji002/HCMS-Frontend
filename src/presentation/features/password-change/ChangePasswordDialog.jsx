@@ -68,6 +68,7 @@ function ChangePasswordDialog({ onClose }) {
   const { t } = useTranslation();
   const titleId = useId();
   const dialogRef = useRef(null);
+  const formRef = useRef(null);
   const { profile } = useApplicationServices();
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
@@ -80,6 +81,8 @@ function ChangePasswordDialog({ onClose }) {
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal();
+    // showModal() picks the header's Close button; autoFocus runs too early.
+    formRef.current.elements.namedItem("current_password").focus();
   }, []);
 
   // Optional: the page may be gone by the time a pending save settles.
@@ -141,7 +144,7 @@ function ChangePasswordDialog({ onClose }) {
           <h2 id={titleId} className="text-xl font-bold">{t("passwordChange.dialogTitle")}</h2>
           <Button variant="secondary" size="sm" onClick={close} disabled={saving}>{t("passwordChange.close")}</Button>
         </div>
-        <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
+        <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
           {formError && <Alert tone="error">{t(formError)}</Alert>}
           {fields.map(({ name, ...field }) => (
             <PasswordField

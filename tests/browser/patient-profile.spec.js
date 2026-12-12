@@ -200,6 +200,7 @@ test("the Password card shows a mask and opens a dialog with the three password 
   await expect(ui.dialog).toBeHidden();
   await ui.open.click();
   await expect(ui.dialog).toBeVisible();
+  await expect(ui.field("Current password")).toBeFocused();
   for (const name of passwordFields) {
     await expect(ui.field(name)).toHaveAttribute("type", "password");
   }
