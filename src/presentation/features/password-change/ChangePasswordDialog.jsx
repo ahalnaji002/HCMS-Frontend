@@ -38,6 +38,14 @@ const serverFieldKeys = {
     : "passwordChange.errors.confirmationRequired"),
 };
 
+// Failures that belong to no field. Any other type gets the general message.
+const failureKeys = {
+  rateLimited: "passwordChange.errors.rateLimited",
+  forbidden: "passwordChange.errors.forbidden",
+  network: "passwordChange.errors.network",
+  server: "passwordChange.errors.server",
+};
+
 function serverFieldErrors(errors) {
   return Object.fromEntries(Object.entries(serverFieldKeys)
     .filter(([name]) => errors[name])
@@ -51,7 +59,7 @@ function ChangePasswordDialog({ onClose }) {
   const { profile } = useApplicationServices();
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
-  const [error, setError] = useState(false);
+  const [formError, setFormError] = useState(null);
   // Translation keys rather than text, so a shown error follows the language.
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -70,16 +78,17 @@ function ChangePasswordDialog({ onClose }) {
     if (savingRef.current) return;
     const invalid = validate(form);
     setFieldErrors(invalid);
-    setError(false);
+    setFormError(null);
     if (Object.keys(invalid).length > 0) return;
     savingRef.current = true;
     setSaving(true);
     try {
       await profile.changeOwnPassword(form);
     } catch (requestError) {
-      const rejected = serverFieldErrors(normalizeApiError(requestError).fieldErrors);
+      const { type, fieldErrors: errors } = normalizeApiError(requestError);
+      const rejected = serverFieldErrors(errors);
       setFieldErrors(rejected);
-      setError(Object.keys(rejected).length === 0);
+      if (Object.keys(rejected).length === 0) setFormError(failureKeys[type] ?? "passwordChange.failed");
       return;
     } finally {
       savingRef.current = false;
@@ -121,7 +130,7 @@ function ChangePasswordDialog({ onClose }) {
           <Button variant="secondary" size="sm" onClick={close} disabled={saving}>{t("passwordChange.close")}</Button>
         </div>
         <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
-          {error && <Alert tone="error">{t("passwordChange.failed")}</Alert>}
+          {formError && <Alert tone="error">{t(formError)}</Alert>}
           {fields.map(({ name, ...field }) => (
             <PasswordField
               key={name}

@@ -270,10 +270,11 @@ test("each password field has its own show and hide toggle that does not submit"
 
 const passwordFailures = [
   { name: "wrong current password", shows: "The current password is incorrect.", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
-  { name: "inactive account", status: 403, json: { success: false, message: "Account is not active" } },
-  { name: "rate limit", status: 429, json: { success: false, message: "Too many requests, please try again later" } },
-  { name: "server error", status: 500, json: { success: false, message: "Internal server error" } },
-  { name: "network failure" },
+  { name: "inactive account", shows: "Your account is not allowed to change its password.", status: 403, json: { success: false, message: "Account is not active" } },
+  { name: "rate limit", shows: "Too many attempts. Wait a few minutes, then try again.", status: 429, json: { success: false, message: "Too many requests, please try again later" } },
+  { name: "server error", shows: "The server could not change your password. Try again.", status: 500, json: { success: false, message: "Internal server error" } },
+  { name: "network failure", shows: "We could not reach the server, so your password change is not confirmed. Check your connection and try again." },
+  { name: "unexpected status", shows: "We could not change your password. Check your details and try again.", status: 404, json: { success: false, message: "User not found" } },
 ];
 
 for (const failure of passwordFailures) {
@@ -290,7 +291,7 @@ for (const failure of passwordFailures) {
     await ui.open.click();
     await fillPasswords(ui);
     await ui.save.click();
-    await expect(ui.dialog.getByRole("alert")).toContainText(failure.shows ?? "We could not change your password.");
+    await expect(ui.dialog.getByRole("alert")).toContainText(failure.shows);
     await expect(ui.dialog).toBeVisible();
     await expect(ui.field("Current password")).toHaveValue("Current-pass1");
     await expect(ui.save).toBeEnabled();
