@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Alert, Button, useToast } from "@/presentation/components/ui";
 import PasswordField from "@/presentation/features/password-change/PasswordField";
+import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 
 const emptyForm = { current_password: "", new_password: "", new_password_confirmation: "" };
 
@@ -19,6 +20,28 @@ function validate({ current_password, new_password, new_password_confirmation })
   if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
   else if (new_password_confirmation !== new_password) errors.new_password_confirmation = "passwordChange.errors.mismatch";
   return errors;
+}
+
+// The API explains each rejected field in English; map that to our own keys.
+const serverFieldKeys = {
+  current_password: (message) => (message.includes("incorrect")
+    ? "passwordChange.errors.currentIncorrect"
+    : "passwordChange.errors.currentRequired"),
+  new_password: (message) => {
+    if (message.includes("is required")) return "passwordChange.errors.newRequired";
+    if (message.includes("72 UTF-8 bytes")) return "passwordChange.errors.newTooLong";
+    if (message.includes("different from")) return "passwordChange.errors.newSame";
+    return "passwordChange.errors.newPolicy";
+  },
+  new_password_confirmation: (message) => (message.includes("must match")
+    ? "passwordChange.errors.mismatch"
+    : "passwordChange.errors.confirmationRequired"),
+};
+
+function serverFieldErrors(errors) {
+  return Object.fromEntries(Object.entries(serverFieldKeys)
+    .filter(([name]) => errors[name])
+    .map(([name, toKey]) => [name, toKey(String(errors[name]))]));
 }
 
 function ChangePasswordDialog({ onClose }) {
@@ -53,8 +76,10 @@ function ChangePasswordDialog({ onClose }) {
     setSaving(true);
     try {
       await profile.changeOwnPassword(form);
-    } catch {
-      setError(true);
+    } catch (requestError) {
+      const rejected = serverFieldErrors(normalizeApiError(requestError).fieldErrors);
+      setFieldErrors(rejected);
+      setError(Object.keys(rejected).length === 0);
       return;
     } finally {
       savingRef.current = false;

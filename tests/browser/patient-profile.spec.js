@@ -269,7 +269,7 @@ test("each password field has its own show and hide toggle that does not submit"
 });
 
 const passwordFailures = [
-  { name: "wrong current password", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
+  { name: "wrong current password", shows: "The current password is incorrect.", status: 400, json: { success: false, message: "Validation failed", errors: { current_password: "current_password is incorrect" } } },
   { name: "inactive account", status: 403, json: { success: false, message: "Account is not active" } },
   { name: "rate limit", status: 429, json: { success: false, message: "Too many requests, please try again later" } },
   { name: "server error", status: 500, json: { success: false, message: "Internal server error" } },
@@ -290,7 +290,7 @@ for (const failure of passwordFailures) {
     await ui.open.click();
     await fillPasswords(ui);
     await ui.save.click();
-    await expect(ui.dialog.getByRole("alert")).toContainText("We could not change your password.");
+    await expect(ui.dialog.getByRole("alert")).toContainText(failure.shows ?? "We could not change your password.");
     await expect(ui.dialog).toBeVisible();
     await expect(ui.field("Current password")).toHaveValue("Current-pass1");
     await expect(ui.save).toBeEnabled();
@@ -458,3 +458,56 @@ test("the password dialog stays usable on screen when every field has an error",
   await ui.save.scrollIntoViewIfNeeded();
   await expect(ui.save).toBeInViewport({ ratio: 1 });
 });
+
+const rejectPasswordChange = (page, errors) => page.route("**/api/profile/password", (route) => route.fulfill({
+  status: 400,
+  json: { success: false, message: "Validation failed", ...(errors && { errors }) },
+}));
+
+// The messages are the ones the API sends.
+const serverCases = [
+  { errors: { current_password: "current_password is incorrect" }, shown: ["The current password is incorrect.", null, null] },
+  { errors: { current_password: "current_password is required and must be a non-empty string" }, shown: ["Enter your current password.", null, null] },
+  { errors: { new_password: "new_password must not exceed 72 UTF-8 bytes" }, shown: [null, "Password must be 72 bytes or fewer.", null] },
+  { errors: { new_password: "new_password must be different from current_password" }, shown: [null, "The new password must be different from the current one.", null] },
+  { errors: { new_password: "new_password must contain at least one digit" }, shown: [null, policyError, null] },
+  { errors: { new_password_confirmation: "new_password_confirmation must match new_password" }, shown: [null, null, "The passwords do not match."] },
+  {
+    errors: {
+      current_password: "current_password is incorrect",
+      new_password: "new_password is required and must be a string",
+      new_password_confirmation: "new_password_confirmation is required and must be a string",
+    },
+    shown: ["The current password is incorrect.", "Enter a new password.", "Confirm your new password."],
+  },
+];
+
+for (const [number, rejection] of serverCases.entries()) {
+  test(`server rejection ${number + 1} (${Object.keys(rejection.errors).join(", ")}) is shown under each rejected field`, async ({ page }) => {
+    await setupPatient(page);
+    await rejectPasswordChange(page, rejection.errors);
+    const ui = passwordUi(page);
+    await ui.open.click();
+    await fillPasswords(ui);
+    await ui.save.click();
+    await expectFieldErrors(ui, rejection.shown);
+    await expect(ui.dialog).toBeVisible();
+    await expect(ui.field("Current password")).toHaveValue("Current-pass1");
+    await expect(page).toHaveURL(/\/patient\/profile$/);
+    expect(await page.evaluate(() => localStorage.getItem("hcms_access_token"))).toBe(token);
+  });
+}
+
+// Nothing to put under a field: a key the dialog has no input for, or no keys.
+for (const errors of [{ body: "request body must be a JSON object" }, undefined]) {
+  test(`a 400 ${errors ? "for something other than a field" : "without field errors"} shows a general message`, async ({ page }) => {
+    await setupPatient(page);
+    await rejectPasswordChange(page, errors);
+    const ui = passwordUi(page);
+    await ui.open.click();
+    await fillPasswords(ui);
+    await ui.save.click();
+    await expect(ui.dialog.getByRole("alert")).toHaveText("We could not change your password. Check your details and try again.");
+    await expect(ui.dialog).toBeVisible();
+  });
+}

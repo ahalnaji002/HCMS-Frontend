@@ -1682,6 +1682,8 @@
     "failed": "We could not change your password. Check your details and try again.",
     "errors": {
       "currentRequired": "Enter your current password.",
+      "currentIncorrect": "The current password is incorrect.",
+      "newTooLong": "Password must be 72 bytes or fewer.",
       "newRequired": "Enter a new password.",
       "newPolicy": "The new password needs at least 8 characters with an uppercase letter, a lowercase letter, and a number.",
       "newSame": "The new password must be different from the current one.",
