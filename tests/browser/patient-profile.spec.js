@@ -481,6 +481,10 @@ const serverCases = [
     },
     shown: ["The current password is incorrect.", "Enter a new password.", "Confirm your new password."],
   },
+  // Wording the dialog does not know must not be guessed into a specific reason.
+  { errors: { current_password: "current_password was refused" }, shown: ["The current password was not accepted.", null, null] },
+  { errors: { new_password: "new_password was used recently" }, shown: [null, "The new password was not accepted. Choose a different one.", null] },
+  { errors: { new_password_confirmation: "new_password_confirmation was refused" }, shown: [null, null, "The password confirmation was not accepted."] },
 ];
 
 for (const [number, rejection] of serverCases.entries()) {

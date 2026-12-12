@@ -22,20 +22,32 @@ function validate({ current_password, new_password, new_password_confirmation })
   return errors;
 }
 
-// The API explains each rejected field in English; map that to our own keys.
-const serverFieldKeys = {
-  current_password: (message) => (message.includes("incorrect")
-    ? "passwordChange.errors.currentIncorrect"
-    : "passwordChange.errors.currentRequired"),
-  new_password: (message) => {
-    if (message.includes("is required")) return "passwordChange.errors.newRequired";
-    if (message.includes("72 UTF-8 bytes")) return "passwordChange.errors.newTooLong";
-    if (message.includes("different from")) return "passwordChange.errors.newSame";
-    return "passwordChange.errors.newPolicy";
+// The API explains each rejected field in English. A known wording is mapped to
+// our own key; anything else gets the field's neutral key, never a guessed reason.
+const serverFieldMessages = {
+  current_password: {
+    fallback: "passwordChange.errors.currentRejected",
+    known: [
+      [/incorrect/, "passwordChange.errors.currentIncorrect"],
+      [/is required/, "passwordChange.errors.currentRequired"],
+    ],
   },
-  new_password_confirmation: (message) => (message.includes("must match")
-    ? "passwordChange.errors.mismatch"
-    : "passwordChange.errors.confirmationRequired"),
+  new_password: {
+    fallback: "passwordChange.errors.newRejected",
+    known: [
+      [/is required/, "passwordChange.errors.newRequired"],
+      [/72 UTF-8 bytes/, "passwordChange.errors.newTooLong"],
+      [/different from/, "passwordChange.errors.newSame"],
+      [/at least 8 characters|at least one (uppercase letter|lowercase letter|digit)/, "passwordChange.errors.newPolicy"],
+    ],
+  },
+  new_password_confirmation: {
+    fallback: "passwordChange.errors.confirmationRejected",
+    known: [
+      [/must match/, "passwordChange.errors.mismatch"],
+      [/is required/, "passwordChange.errors.confirmationRequired"],
+    ],
+  },
 };
 
 // Failures that belong to no field. Any other type gets the general message.
@@ -47,9 +59,9 @@ const failureKeys = {
 };
 
 function serverFieldErrors(errors) {
-  return Object.fromEntries(Object.entries(serverFieldKeys)
+  return Object.fromEntries(Object.entries(serverFieldMessages)
     .filter(([name]) => errors[name])
-    .map(([name, toKey]) => [name, toKey(String(errors[name]))]));
+    .map(([name, { known, fallback }]) => [name, known.find(([pattern]) => pattern.test(String(errors[name])))?.[1] ?? fallback]));
 }
 
 function ChangePasswordDialog({ onClose }) {
