@@ -1677,8 +1677,23 @@
     "showConfirmPassword": "Show password confirmation",
     "save": "Save password",
     "saving": "Saving...",
+    "rules": "Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.",
     "success": "Your password was changed.",
-    "failed": "We could not change your password. Check your details and try again."
+    "failed": "We could not change your password. Check your details and try again.",
+    "errors": {
+      "currentRequired": "Enter your current password.",
+      "currentIncorrect": "The current password is incorrect.",
+      "newTooLong": "Password must be 72 bytes or fewer.",
+      "newRequired": "Enter a new password.",
+      "newPolicy": "The new password needs at least 8 characters with an uppercase letter, a lowercase letter, and a number.",
+      "newSame": "The new password must be different from the current one.",
+      "confirmationRequired": "Confirm your new password.",
+      "mismatch": "The passwords do not match.",
+      "rateLimited": "Too many attempts. Wait a few minutes, then try again.",
+      "forbidden": "Your account is not allowed to change its password.",
+      "network": "We could not reach the server, so your password change is not confirmed. Check your connection and try again.",
+      "server": "The server could not change your password. Try again."
+    }
   },
   "ui": {
     "confirm": "Confirm",

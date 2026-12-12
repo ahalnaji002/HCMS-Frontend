@@ -3,8 +3,54 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Alert, Button, useToast } from "@/presentation/components/ui";
 import PasswordField from "@/presentation/features/password-change/PasswordField";
+import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 
 const emptyForm = { current_password: "", new_password: "", new_password_confirmation: "" };
+
+// Returns a translation key for each field the browser can already reject.
+function validate({ current_password, new_password, new_password_confirmation }) {
+  const errors = {};
+  if (!current_password) errors.current_password = "passwordChange.errors.currentRequired";
+
+  if (!new_password) errors.new_password = "passwordChange.errors.newRequired";
+  else if (new_password.length < 8 || !/[A-Z]/.test(new_password) || !/[a-z]/.test(new_password) || !/\d/.test(new_password)) {
+    errors.new_password = "passwordChange.errors.newPolicy";
+  } else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
+
+  if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
+  else if (new_password_confirmation !== new_password) errors.new_password_confirmation = "passwordChange.errors.mismatch";
+  return errors;
+}
+
+// The API explains each rejected field in English; map that to our own keys.
+const serverFieldKeys = {
+  current_password: (message) => (message.includes("incorrect")
+    ? "passwordChange.errors.currentIncorrect"
+    : "passwordChange.errors.currentRequired"),
+  new_password: (message) => {
+    if (message.includes("is required")) return "passwordChange.errors.newRequired";
+    if (message.includes("72 UTF-8 bytes")) return "passwordChange.errors.newTooLong";
+    if (message.includes("different from")) return "passwordChange.errors.newSame";
+    return "passwordChange.errors.newPolicy";
+  },
+  new_password_confirmation: (message) => (message.includes("must match")
+    ? "passwordChange.errors.mismatch"
+    : "passwordChange.errors.confirmationRequired"),
+};
+
+// Failures that belong to no field. Any other type gets the general message.
+const failureKeys = {
+  rateLimited: "passwordChange.errors.rateLimited",
+  forbidden: "passwordChange.errors.forbidden",
+  network: "passwordChange.errors.network",
+  server: "passwordChange.errors.server",
+};
+
+function serverFieldErrors(errors) {
+  return Object.fromEntries(Object.entries(serverFieldKeys)
+    .filter(([name]) => errors[name])
+    .map(([name, toKey]) => [name, toKey(String(errors[name]))]));
+}
 
 function ChangePasswordDialog({ onClose }) {
   const { t } = useTranslation();
@@ -13,7 +59,9 @@ function ChangePasswordDialog({ onClose }) {
   const { profile } = useApplicationServices();
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
-  const [error, setError] = useState(false);
+  const [formError, setFormError] = useState(null);
+  // Translation keys rather than text, so a shown error follows the language.
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   // Read by the dialog events, which must see the value before the next render.
   const savingRef = useRef(false);
@@ -28,13 +76,19 @@ function ChangePasswordDialog({ onClose }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (savingRef.current) return;
+    const invalid = validate(form);
+    setFieldErrors(invalid);
+    setFormError(null);
+    if (Object.keys(invalid).length > 0) return;
     savingRef.current = true;
     setSaving(true);
-    setError(false);
     try {
       await profile.changeOwnPassword(form);
-    } catch {
-      setError(true);
+    } catch (requestError) {
+      const { type, fieldErrors: errors } = normalizeApiError(requestError);
+      const rejected = serverFieldErrors(errors);
+      setFieldErrors(rejected);
+      if (Object.keys(rejected).length === 0) setFormError(failureKeys[type] ?? "passwordChange.failed");
       return;
     } finally {
       savingRef.current = false;
@@ -58,7 +112,7 @@ function ChangePasswordDialog({ onClose }) {
 
   const fields = [
     { name: "current_password", label: t("passwordChange.currentPassword"), autoComplete: "current-password", toggleLabel: t("passwordChange.showCurrentPassword") },
-    { name: "new_password", label: t("passwordChange.newPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showNewPassword") },
+    { name: "new_password", label: t("passwordChange.newPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showNewPassword"), hint: t("passwordChange.rules") },
     { name: "new_password_confirmation", label: t("passwordChange.confirmPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showConfirmPassword") },
   ];
 
@@ -76,14 +130,19 @@ function ChangePasswordDialog({ onClose }) {
           <Button variant="secondary" size="sm" onClick={close} disabled={saving}>{t("passwordChange.close")}</Button>
         </div>
         <form onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
-          {error && <Alert tone="error">{t("passwordChange.failed")}</Alert>}
+          {formError && <Alert tone="error">{t(formError)}</Alert>}
           {fields.map(({ name, ...field }) => (
             <PasswordField
               key={name}
               name={name}
               {...field}
               value={form[name]}
-              onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))}
+              error={fieldErrors[name] && t(fieldErrors[name])}
+              onChange={(event) => {
+                const { value } = event.target;
+                setForm((current) => ({ ...current, [name]: value }));
+                setFieldErrors((current) => ({ ...current, [name]: undefined }));
+              }}
             />
           ))}
           <div className="mt-1 flex flex-wrap gap-3">
