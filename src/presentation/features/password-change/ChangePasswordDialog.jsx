@@ -6,6 +6,21 @@ import PasswordField from "@/presentation/features/password-change/PasswordField
 
 const emptyForm = { current_password: "", new_password: "", new_password_confirmation: "" };
 
+// Returns a translation key for each field the browser can already reject.
+function validate({ current_password, new_password, new_password_confirmation }) {
+  const errors = {};
+  if (!current_password) errors.current_password = "passwordChange.errors.currentRequired";
+
+  if (!new_password) errors.new_password = "passwordChange.errors.newRequired";
+  else if (new_password.length < 8 || !/[A-Z]/.test(new_password) || !/[a-z]/.test(new_password) || !/\d/.test(new_password)) {
+    errors.new_password = "passwordChange.errors.newPolicy";
+  } else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
+
+  if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
+  else if (new_password_confirmation !== new_password) errors.new_password_confirmation = "passwordChange.errors.mismatch";
+  return errors;
+}
+
 function ChangePasswordDialog({ onClose }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -14,6 +29,8 @@ function ChangePasswordDialog({ onClose }) {
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState(false);
+  // Translation keys rather than text, so a shown error follows the language.
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   // Read by the dialog events, which must see the value before the next render.
   const savingRef = useRef(false);
@@ -28,9 +45,12 @@ function ChangePasswordDialog({ onClose }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (savingRef.current) return;
+    const invalid = validate(form);
+    setFieldErrors(invalid);
+    setError(false);
+    if (Object.keys(invalid).length > 0) return;
     savingRef.current = true;
     setSaving(true);
-    setError(false);
     try {
       await profile.changeOwnPassword(form);
     } catch {
@@ -83,7 +103,12 @@ function ChangePasswordDialog({ onClose }) {
               name={name}
               {...field}
               value={form[name]}
-              onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))}
+              error={fieldErrors[name] && t(fieldErrors[name])}
+              onChange={(event) => {
+                const { value } = event.target;
+                setForm((current) => ({ ...current, [name]: value }));
+                setFieldErrors((current) => ({ ...current, [name]: undefined }));
+              }}
             />
           ))}
           <div className="mt-1 flex flex-wrap gap-3">

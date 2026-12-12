@@ -1679,7 +1679,15 @@
     "saving": "Saving...",
     "rules": "Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.",
     "success": "Your password was changed.",
-    "failed": "We could not change your password. Check your details and try again."
+    "failed": "We could not change your password. Check your details and try again.",
+    "errors": {
+      "currentRequired": "Enter your current password.",
+      "newRequired": "Enter a new password.",
+      "newPolicy": "The new password needs at least 8 characters with an uppercase letter, a lowercase letter, and a number.",
+      "newSame": "The new password must be different from the current one.",
+      "confirmationRequired": "Confirm your new password.",
+      "mismatch": "The passwords do not match."
+    }
   },
   "ui": {
     "confirm": "Confirm",

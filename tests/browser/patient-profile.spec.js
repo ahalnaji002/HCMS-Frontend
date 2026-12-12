@@ -394,3 +394,67 @@ test("the new password rules are visible before anything is submitted", async ({
   await expect(ui.dialog.getByText(passwordRules)).toBeVisible();
   await expect(ui.field("New password")).toHaveAccessibleDescription(passwordRules);
 });
+
+const policyError = "The new password needs at least 8 characters with an uppercase letter, a lowercase letter, and a number.";
+const clientCases = [
+  { name: "all fields empty", values: ["", "", ""], errors: ["Enter your current password.", "Enter a new password.", "Confirm your new password."] },
+  { name: "a new password shorter than 8 characters", values: ["Current-pass1", "Short1a", "Short1a"], errors: [null, policyError, null] },
+  { name: "no uppercase letter", values: ["Current-pass1", "brand-new-pass2", "brand-new-pass2"], errors: [null, policyError, null] },
+  { name: "no lowercase letter", values: ["Current-pass1", "BRAND-NEW-PASS2", "BRAND-NEW-PASS2"], errors: [null, policyError, null] },
+  { name: "no number", values: ["Current-pass1", "Brand-new-pass", "Brand-new-pass"], errors: [null, policyError, null] },
+  { name: "the current password again", values: ["Current-pass1", "Current-pass1", "Current-pass1"], errors: [null, "The new password must be different from the current one.", null] },
+  { name: "a confirmation that does not match", values: ["Current-pass1", "Brand-new-pass2", "Brand-new-pass3"], errors: [null, null, "The passwords do not match."] },
+];
+
+async function expectFieldErrors(ui, errors) {
+  for (const [index, name] of passwordFields.entries()) {
+    if (errors[index]) {
+      await expect(ui.field(name)).toHaveAttribute("aria-invalid", "true");
+      await expect(ui.field(name)).toHaveAccessibleDescription(new RegExp(errors[index].replaceAll(".", "\\.")));
+      await expect(ui.dialog.getByRole("alert").filter({ hasText: errors[index] })).toBeVisible();
+    } else {
+      await expect(ui.field(name)).not.toHaveAttribute("aria-invalid", "true");
+    }
+  }
+  await expect(ui.dialog.getByRole("alert")).toHaveCount(errors.filter(Boolean).length);
+}
+
+for (const invalid of clientCases) {
+  test(`password change with ${invalid.name} is reported under the field and not sent`, async ({ page }) => {
+    await setupPatient(page);
+    let requests = 0;
+    await page.route("**/api/profile/password", (route) => {
+      requests += 1;
+      return route.fulfill({ json: { success: true } });
+    });
+    const ui = passwordUi(page);
+    await ui.open.click();
+    for (const [index, name] of passwordFields.entries()) await ui.field(name).fill(invalid.values[index]);
+    await ui.save.click();
+    await expectFieldErrors(ui, invalid.errors);
+    await expect(ui.dialog).toBeVisible();
+    expect(requests).toBe(0);
+  });
+}
+
+test("a password field error goes away when the field is edited, and on reopening", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await ui.save.click();
+  await ui.field("New password").fill("B");
+  await expectFieldErrors(ui, ["Enter your current password.", null, "Confirm your new password."]);
+  await page.keyboard.press("Escape");
+  await ui.open.click();
+  await expectFieldErrors(ui, [null, null, null]);
+});
+
+test("the password dialog stays usable on screen when every field has an error", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await ui.save.click();
+  await expect(ui.dialog.getByRole("alert")).toHaveCount(3);
+  await ui.save.scrollIntoViewIfNeeded();
+  await expect(ui.save).toBeInViewport({ ratio: 1 });
+});
