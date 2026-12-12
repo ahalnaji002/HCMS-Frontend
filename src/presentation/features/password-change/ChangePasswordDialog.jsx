@@ -115,9 +115,15 @@ function ChangePasswordDialog({ onClose }) {
     } catch (requestError) {
       const { type, fieldErrors: errors } = normalizeApiError(requestError);
       const rejected = serverFieldErrors(errors);
+      const general = Object.keys(rejected).length === 0 ? failureKeys[type] ?? "passwordChange.failed" : null;
+      // Browser Back unmounts the dialog mid-save: report the failure as a toast.
+      if (!dialogRef.current) {
+        toast.error({ key: general ?? Object.values(rejected)[0] });
+        return;
+      }
       setFieldErrors(rejected);
+      setFormError(general);
       setRejection({});
-      if (Object.keys(rejected).length === 0) setFormError(failureKeys[type] ?? "passwordChange.failed");
       return;
     } finally {
       savingRef.current = false;

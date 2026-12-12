@@ -339,6 +339,34 @@ test("while the password is saving, Save shows progress and the dialog cannot be
   await expect(ui.dialog).toBeHidden();
 });
 
+// Back cannot be blocked with the current router, so the result must still arrive.
+test("a password change that fails after the patient goes back is still reported", async ({ page }) => {
+  await setupPatient(page, null, "/patient");
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route("**/api/profile/password", async (route) => {
+    await held;
+    await route.fulfill({ status: 500, json: { success: false } });
+  });
+  // Move to the profile inside the app, so Back does not reload the page.
+  await expect(page.locator("main")).toBeVisible();
+  await page.evaluate(() => {
+    history.pushState({}, "", "/patient/profile");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await fillPasswords(ui);
+  await ui.save.click();
+  await expect(ui.dialog.getByRole("button", { name: "Saving..." })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/patient$/);
+  await expect(ui.dialog).toHaveCount(0);
+
+  release();
+  await expect(page.getByRole("alert").filter({ hasText: "The server could not change your password. Try again." })).toBeVisible();
+});
+
 test("Escape, Cancel and Close dismiss the password dialog and clear it, a backdrop click does not", async ({ page }) => {
   await setupPatient(page);
   await page.route("**/api/profile/password", (route) => route.fulfill({ status: 500, json: { success: false } }));
