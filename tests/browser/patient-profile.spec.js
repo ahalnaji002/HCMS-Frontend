@@ -384,3 +384,13 @@ test("the Password card and dialog work in Arabic, right to left, within the scr
   const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+const passwordRules = "Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.";
+
+test("the new password rules are visible before anything is submitted", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await ui.open.click();
+  await expect(ui.dialog.getByText(passwordRules)).toBeVisible();
+  await expect(ui.field("New password")).toHaveAccessibleDescription(passwordRules);
+});

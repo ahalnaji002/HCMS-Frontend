@@ -13,11 +13,11 @@ function EyeIcon({ crossed }) {
 
 // Password input with its own show/hide toggle. The toggle keeps one label and
 // reports its state through aria-pressed.
-function PasswordField({ label, toggleLabel, ...props }) {
+function PasswordField({ label, toggleLabel, hint, error, ...props }) {
   const [shown, setShown] = useState(false);
 
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint} error={error}>
       {(control) => (
         <div className="flex items-center gap-2">
           {/* Passwords are typed left to right in both languages. */}

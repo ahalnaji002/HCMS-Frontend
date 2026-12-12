@@ -58,7 +58,7 @@ function ChangePasswordDialog({ onClose }) {
 
   const fields = [
     { name: "current_password", label: t("passwordChange.currentPassword"), autoComplete: "current-password", toggleLabel: t("passwordChange.showCurrentPassword") },
-    { name: "new_password", label: t("passwordChange.newPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showNewPassword") },
+    { name: "new_password", label: t("passwordChange.newPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showNewPassword"), hint: t("passwordChange.rules") },
     { name: "new_password_confirmation", label: t("passwordChange.confirmPassword"), autoComplete: "new-password", toggleLabel: t("passwordChange.showConfirmPassword") },
   ];
 

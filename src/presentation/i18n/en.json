@@ -1677,6 +1677,7 @@
     "showConfirmPassword": "Show password confirmation",
     "save": "Save password",
     "saving": "Saving...",
+    "rules": "Use at least 8 characters, including an uppercase letter, a lowercase letter, and a number.",
     "success": "Your password was changed.",
     "failed": "We could not change your password. Check your details and try again."
   },
