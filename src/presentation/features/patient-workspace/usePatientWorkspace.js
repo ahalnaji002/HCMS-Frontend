@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { FULL_NAME_MAX, isValidPhone } from "@/domain/profile/profileRules";
 import { useToast } from "@/presentation/components/ui";
+import { useAuth } from "@/presentation/context/useAuth";
 
 const EMPTY_FORM = {
   current_problem: "",
@@ -65,8 +67,8 @@ function localToday() {
 function validateProfile(form, t) {
   const errors = {};
   if (!form.full_name.trim()) errors.full_name = t("patientWorkspace.profileValidation.nameRequired");
-  else if (form.full_name.trim().length > 150) errors.full_name = t("patientWorkspace.profileValidation.nameTooLong");
-  if (form.phone && !/^(059|056)\d{7}$/.test(form.phone.trim())) errors.phone = t("patientWorkspace.profileValidation.phone");
+  else if (form.full_name.trim().length > FULL_NAME_MAX) errors.full_name = t("patientWorkspace.profileValidation.nameTooLong");
+  if (form.phone && !isValidPhone(form.phone)) errors.phone = t("patientWorkspace.profileValidation.phone");
   if (!isValidDateOnly(form.date_of_birth)) errors.date_of_birth = t("patientWorkspace.profileValidation.date");
   else if (form.date_of_birth > localToday()) errors.date_of_birth = t("patientWorkspace.profileValidation.futureDate");
   if (!["MALE", "FEMALE"].includes(form.gender)) errors.gender = t("patientWorkspace.profileValidation.gender");
@@ -90,10 +92,11 @@ function formFromIntake(intake) {
 
 export default function usePatientWorkspace() {
   const { t } = useTranslation();
-  const { patientIntake, patientWorkspace } = useApplicationServices();
+  const { patientIntake, patientWorkspace, profile: profileService } = useApplicationServices();
   // Results of actions go to the shared toast; failed loads stay in their
   // section with a retry; the emergency dialog keeps its own messages.
   const toast = useToast();
+  const { updateUser } = useAuth();
   const [intake, setIntake] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [isLoading, setIsLoading] = useState(true);
@@ -131,7 +134,7 @@ export default function usePatientWorkspace() {
 
   const loadProfile = useCallback(async () => {
     try {
-      const response = await patientWorkspace.getOwnProfile();
+      const response = await profileService.getOwnProfile();
       setProfile(response.data.profile);
       setProfileForm(profileFormFrom(response.data.profile));
     } catch (requestError) {
@@ -143,7 +146,7 @@ export default function usePatientWorkspace() {
     } finally {
       setProfileLoading(false);
     }
-  }, [patientWorkspace, t]);
+  }, [profileService, t]);
 
   const loadMedicalRecord = useCallback(async () => {
     try {
@@ -304,11 +307,12 @@ export default function usePatientWorkspace() {
       address: profileForm.address.trim() || null,
     };
     try {
-      const response = await patientWorkspace.updateOwnProfile(payload);
+      const response = await profileService.updateOwnProfile(payload);
       const updatedProfile = response.data.profile;
       setProfile(updatedProfile);
       setProfileForm(profileFormFrom(updatedProfile));
       setProfileEditing(false);
+      updateUser({ full_name: updatedProfile.full_name });
       setProfileFieldErrors({});
       toast.success({ key: "patientWorkspace.profileSaved" });
     } catch (requestError) {

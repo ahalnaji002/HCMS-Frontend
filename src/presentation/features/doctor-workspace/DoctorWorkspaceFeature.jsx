@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader, Tabs } from "@/presentation/components/ui";
+import AccountProfilePage from "@/presentation/features/account-profile/AccountProfilePage";
 import RoleDashboard from "@/presentation/features/role-dashboard/RoleDashboard";
 import AssignedPatientsList from "@/presentation/features/doctor-workspace/components/AssignedPatientsList";
 import PatientDiagnosesSection from "@/presentation/features/doctor-workspace/components/PatientDiagnosesSection";
@@ -102,6 +103,7 @@ function DoctorWorkspaceFeature() {
       <Route index element={overview} />
       <Route path="patients" element={patientsPage} />
       <Route path="emergency-alerts" element={<DoctorEmergencyAlertsPage />} />
+      <Route path="profile" element={<AccountProfilePage role="DOCTOR" />} />
       <Route path="messages" element={<MessagingFeature role="DOCTOR" />} />
       <Route path="notifications" element={<NotificationsFeature role="DOCTOR" />} />
       <Route path="*" element={<Navigate to="/doctor" replace />} />

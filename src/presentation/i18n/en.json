@@ -1736,5 +1736,39 @@
     "title": "Page not found",
     "description": "The page you are looking for does not exist or has moved.",
     "home": "Go to the home page"
+  },
+  "accountProfile": {
+    "help": "Your account details and password.",
+    "loading": "Loading profile details...",
+    "loadError": "Could not load your profile.",
+    "retry": "Try again",
+    "fields": {
+      "full_name": "Full name",
+      "email": "Email address",
+      "phone": "Phone number",
+      "organization_name": "Organization name",
+      "registration_number": "Registration number",
+      "address": "Address",
+      "contact_phone": "Contact phone",
+      "specialization": "Specialization",
+      "license_number": "License number"
+    },
+    "edit": "Edit profile",
+    "save": "Save profile",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "saved": "Your profile was updated.",
+    "validation": {
+      "nameRequired": "Enter your full name.",
+      "nameTooLong": "Full name must be 150 characters or fewer.",
+      "phone": "Enter a 10-digit phone number starting with 059 or 056, or leave it blank.",
+      "serverField": "This field was rejected by the server. Review it and try again."
+    },
+    "errors": {
+      "forbidden": "Your account is no longer allowed to edit this profile.",
+      "server": "The server could not save your profile. Try again.",
+      "network": "Could not reach the server, so your profile was not confirmed as saved. Try again.",
+      "rejected": "Could not save your profile. Check the fields and try again."
+    }
   }
 }

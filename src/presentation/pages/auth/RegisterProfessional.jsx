@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
+import { exceedsPasswordByteLimit, meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, buttonClasses, SelectField, TextField } from "@/presentation/components/ui";
 import { SPECIALIZATIONS, specializationKey } from "@/domain/doctor/specializations";
 
@@ -122,7 +122,7 @@ function RegisterProfessional({ role }) {
     }
 
     if (!meetsPasswordPolicy(form.password)) errors.password = t("registerProfessional.errors.passwordPolicy");
-    else if (new TextEncoder().encode(form.password).length > 72) errors.password = t("registerProfessional.errors.passwordTooLong");
+    else if (exceedsPasswordByteLimit(form.password)) errors.password = t("registerProfessional.errors.passwordTooLong");
     if (!form.password_confirmation) errors.password_confirmation = t("registerProfessional.errors.confirmationRequired");
     else if (form.password_confirmation !== form.password) errors.password_confirmation = t("registerProfessional.errors.passwordMismatch");
 

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
-import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
+import { exceedsPasswordByteLimit, meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, useToast } from "@/presentation/components/ui";
+import { useAuth } from "@/presentation/context/useAuth";
 import PasswordField from "@/presentation/features/password-change/PasswordField";
 import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 
@@ -15,6 +16,7 @@ function validate({ current_password, new_password, new_password_confirmation })
 
   if (!new_password) errors.new_password = "passwordChange.errors.newRequired";
   else if (!meetsPasswordPolicy(new_password)) errors.new_password = "passwordChange.errors.newPolicy";
+  else if (exceedsPasswordByteLimit(new_password)) errors.new_password = "passwordChange.errors.newTooLong";
   else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
 
   if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
@@ -71,6 +73,7 @@ function ChangePasswordDialog({ onClose }) {
   const formRef = useRef(null);
   const { profile } = useApplicationServices();
   const toast = useToast();
+  const { user } = useAuth();
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState(null);
   // Translation keys rather than text, so a shown error follows the language.
@@ -166,11 +169,14 @@ function ChangePasswordDialog({ onClose }) {
         </div>
         <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-5 grid gap-4">
           {formError && <Alert tone="error">{t(formError)}</Alert>}
+          {/* Tells password managers which account the new password belongs to. */}
+          <input type="text" name="username" autoComplete="username" value={user?.email ?? ""} readOnly hidden />
           {fields.map(({ name, ...field }) => (
             <PasswordField
               key={name}
               name={name}
               {...field}
+              readOnly={saving}
               value={form[name]}
               error={fieldErrors[name] && t(fieldErrors[name])}
               onChange={(event) => {

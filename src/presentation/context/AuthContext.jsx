@@ -66,6 +66,11 @@ export function AuthProvider({ children }) {
     setUser(authenticatedUser);
   }
 
+  // Shows a saved profile change (such as a new name) without a reload.
+  function updateUser(changes) {
+    setUser((current) => current && { ...current, ...changes });
+  }
+
   function logout() {
     session.clear();
     setUser(null);
@@ -76,6 +81,7 @@ export function AuthProvider({ children }) {
     isLoading,
     isAuthenticated: Boolean(user),
     startSession,
+    updateUser,
     logout,
   };
 

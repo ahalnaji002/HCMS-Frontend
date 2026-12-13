@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const token = "patient-profile-browser-test-token";
-const patient = { id: 88, full_name: "Lina Patient", role: "PATIENT", status: "ACTIVE" };
+const patient = { id: 88, full_name: "Lina Patient", email: "lina@example.test", role: "PATIENT", status: "ACTIVE" };
 const profile = {
   full_name: "Lina Patient",
   email: "lina@example.test",
@@ -71,6 +71,7 @@ test("patient can edit approved fields while email and National ID stay read-onl
   });
   expect(savedPayload).not.toHaveProperty("email");
   expect(savedPayload).not.toHaveProperty("national_id");
+  await expect(page.locator('[aria-controls="account-menu"]')).toHaveAccessibleName(/Lina Updated/);
 });
 
 test("profile validates editable fields before sending a PATCH", async ({ page }) => {
@@ -327,6 +328,7 @@ test("while the password is saving, Save shows progress and the dialog cannot be
   await expect(saving).toHaveAttribute("aria-busy", "true");
   await expect(ui.dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
   await expect(ui.dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+  for (const name of passwordFields) await expect(ui.field(name)).not.toBeEditable();
   // Chromium lets a second Escape bypass a cancelled close request.
   for (let press = 0; press < 3; press += 1) await page.keyboard.press("Escape");
   await ui.field("Confirm new password").press("Enter");
@@ -562,3 +564,34 @@ for (const errors of [{ body: "request body must be a JSON object" }, undefined]
     await expect(ui.dialog).toBeVisible();
   });
 }
+
+test("a new password over 72 bytes is rejected before anything is sent", async ({ page }) => {
+  await setupPatient(page);
+  let requests = 0;
+  await page.route("**/api/profile/password", (route) => {
+    requests += 1;
+    return route.fulfill({ json: { success: true } });
+  });
+  const ui = passwordUi(page);
+  await ui.open.click();
+  // 73 bytes in only 39 characters: the limit counts bytes.
+  await fillPasswords(ui, "Current-pass1", `Aa1${"é".repeat(35)}`);
+  await ui.save.click();
+  await expect(ui.dialog.getByText("Password must be 72 bytes or fewer.")).toBeVisible();
+  await expect(ui.field("New password")).toBeFocused();
+  expect(requests).toBe(0);
+});
+
+test("the dialog tells password managers which account is changing", async ({ page }) => {
+  await setupPatient(page);
+  const ui = passwordUi(page);
+  await ui.open.click();
+  const username = ui.dialog.locator('input[autocomplete="username"]');
+  await expect(username).toHaveValue("lina@example.test");
+  await expect(username).toBeHidden();
+});
+
+test("the patient has their profile last in the sidebar", async ({ page }) => {
+  await setupPatient(page);
+  await expect(page.locator("#role-navigation").getByRole("link", { includeHidden: true }).last()).toHaveText("My profile");
+});
