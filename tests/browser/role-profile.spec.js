@@ -93,7 +93,9 @@ for (const [role, account] of Object.entries(accounts)) {
       });
       await openSidebarLink(page, account.link);
       const main = page.getByRole("main");
-      await expect(main.getByRole("alert")).toBeVisible();
+      // The overview shows its own alert until the profile page replaces it, so
+      // wait for this page's message before letting the request succeed.
+      await expect(main.getByRole("alert").filter({ hasText: "Could not load your profile." })).toBeVisible();
       // The password card does not depend on the profile details.
       await expect(main.getByRole("button", { name: "Change password" })).toBeVisible();
       failed = false;
