@@ -1736,5 +1736,16 @@
     "title": "Page not found",
     "description": "The page you are looking for does not exist or has moved.",
     "home": "Go to the home page"
+  },
+  "accountProfile": {
+    "help": "Your account details and password.",
+    "loading": "Loading profile details...",
+    "loadError": "Could not load your profile.",
+    "retry": "Try again",
+    "fields": {
+      "full_name": "Full name",
+      "email": "Email address",
+      "phone": "Phone number"
+    }
   }
 }

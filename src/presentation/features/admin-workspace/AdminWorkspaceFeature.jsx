@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Button, PageHeader } from "@/presentation/components/ui";
+import AccountProfilePage from "@/presentation/features/account-profile/AccountProfilePage";
 import RoleDashboard from "@/presentation/features/role-dashboard/RoleDashboard";
 import CorrectionRequestsSection from "@/presentation/features/admin-workspace/components/CorrectionRequestsSection";
 import DoctorWorkloadSection from "@/presentation/features/admin-workspace/components/DoctorWorkloadSection";
@@ -150,6 +151,7 @@ function AdminWorkspaceFeature() {
           )}
         />
         <Route path="notifications" element={<NotificationsFeature role="ADMIN" />} />
+        <Route path="profile" element={<AccountProfilePage role="ADMIN" />} />
         <Route path="settings" element={<SystemSettingsFeature />} />
         <Route path="reports" element={<AdminReportsFeature />} />
         <Route path="users" element={<AdminUsersPage />} />

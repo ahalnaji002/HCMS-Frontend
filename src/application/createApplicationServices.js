@@ -22,11 +22,13 @@ export function createApplicationServices(repositories) {
       updatePatientIntake: execute(patientIntake.updatePatientIntake),
     },
     profile: {
+      getOwnProfile: execute(profile.getOwnProfile),
+      updateOwnProfile: execute(profile.updateOwnProfile),
       changeOwnPassword: execute(profile.changeOwnPassword),
     },
     patientWorkspace: {
-      getOwnProfile: execute(patientWorkspace.getOwnProfile),
-      updateOwnProfile: execute(patientWorkspace.updateOwnProfile),
+      getOwnProfile: execute(profile.getOwnProfile),
+      updateOwnProfile: execute(profile.updateOwnProfile),
       getOwnMedicalRecord: execute(patientWorkspace.getOwnMedicalRecord),
       listOwnTreatmentPlans: execute(patientWorkspace.listOwnTreatmentPlans),
       getOwnTreatmentPlan: execute(patientWorkspace.getOwnTreatmentPlan),

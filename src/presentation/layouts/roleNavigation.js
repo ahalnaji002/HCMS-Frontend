@@ -39,7 +39,7 @@ const roleNavigation = {
     { label: "roleNavigation.admin.doctorWorkload", href: "/admin/doctor-workload", available: true },
     { label: "roleNavigation.admin.joinRequests", href: "/admin/join-requests", available: true },
     { label: "roleNavigation.admin.support", href: "/admin/support", available: true },
-    { label: "roleNavigation.admin.profile" },
+    { label: "roleNavigation.admin.profile", href: "/admin/profile", available: true },
     { label: "roleNavigation.admin.userManagement", href: "/admin/users", available: true },
     { label: "roleNavigation.admin.assistanceRequests", href: "/admin/assistance-requests", available: true },
     { label: "roleNavigation.admin.reports", href: "/admin/reports", available: true },
