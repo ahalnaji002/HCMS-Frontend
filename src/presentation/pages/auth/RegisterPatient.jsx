@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
+import { exceedsPasswordByteLimit, meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, buttonClasses, SelectField, TextField } from "@/presentation/components/ui";
 
 import LanguageToggle from "@/presentation/components/common/LanguageToggle";
@@ -191,7 +191,7 @@ function RegisterPatient() {
 
     if (!meetsPasswordPolicy(formData.password)) {
       errors.password = t("registerPatient.errors.passwordPolicy");
-    } else if (new TextEncoder().encode(formData.password).length > 72) {
+    } else if (exceedsPasswordByteLimit(formData.password)) {
       errors.password = t("registerPatient.errors.passwordTooLong");
     }
 

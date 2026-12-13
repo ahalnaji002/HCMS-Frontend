@@ -27,8 +27,6 @@ export function createApplicationServices(repositories) {
       changeOwnPassword: execute(profile.changeOwnPassword),
     },
     patientWorkspace: {
-      getOwnProfile: execute(profile.getOwnProfile),
-      updateOwnProfile: execute(profile.updateOwnProfile),
       getOwnMedicalRecord: execute(patientWorkspace.getOwnMedicalRecord),
       listOwnTreatmentPlans: execute(patientWorkspace.listOwnTreatmentPlans),
       getOwnTreatmentPlan: execute(patientWorkspace.getOwnTreatmentPlan),

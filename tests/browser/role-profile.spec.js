@@ -169,3 +169,18 @@ for (const [failure, message] of [["403", "no longer allowed"], ["500", "server 
     await expect(page.locator('[aria-controls="account-menu"]')).toHaveAccessibleName(/Dana Doctor/);
   });
 }
+
+test("a corrected doctor field loses its error, and a blank-looking phone is rejected", async ({ page }) => {
+  let requests = 0;
+  const main = await startEditing(page, (route) => {
+    requests += 1;
+    return reply(route, {});
+  });
+  const phone = main.getByLabel("Phone number");
+  await phone.fill("   ");
+  await main.getByRole("button", { name: "Save profile" }).click();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await phone.fill("0592000003");
+  await expect(phone).not.toHaveAttribute("aria-invalid", "true");
+  expect(requests).toBe(0);
+});

@@ -1,24 +1,25 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { FULL_NAME_MAX, isValidPhone } from "@/domain/profile/profileRules";
 import { Button, Card, TextField, useToast } from "@/presentation/components/ui";
+import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 
 // Same rules as the patient profile and the API. Returns translation keys.
 function validate({ full_name, phone }) {
   const errors = {};
   if (!full_name.trim()) errors.full_name = "accountProfile.validation.nameRequired";
-  else if (full_name.trim().length > 150) errors.full_name = "accountProfile.validation.nameTooLong";
-  if (phone.trim() && !/^(059|056)\d{7}$/.test(phone.trim())) errors.phone = "accountProfile.validation.phone";
+  else if (full_name.trim().length > FULL_NAME_MAX) errors.full_name = "accountProfile.validation.nameTooLong";
+  if (phone && !isValidPhone(phone)) errors.phone = "accountProfile.validation.phone";
   return errors;
 }
 
-function saveErrorKey(error) {
-  const status = error.response?.status;
-  if (status === 403) return "accountProfile.errors.forbidden";
-  if (status >= 500) return "accountProfile.errors.server";
-  if (!error.response) return "accountProfile.errors.network";
-  return "accountProfile.errors.rejected";
-}
+// Failure types with their own message. Any other gets "check the fields".
+const failureKeys = {
+  forbidden: "accountProfile.errors.forbidden",
+  server: "accountProfile.errors.server",
+  network: "accountProfile.errors.network",
+};
 
 // The two fields a doctor may change: name and phone.
 function DoctorProfileForm({ profile, onSaved, onCancel }) {
@@ -42,11 +43,11 @@ function DoctorProfileForm({ profile, onSaved, onCancel }) {
       toast.success({ key: "accountProfile.saved" });
       onSaved(response.data.profile);
     } catch (error) {
-      const rejected = error.response?.data?.errors ?? {};
+      const { type, fieldErrors: rejected } = normalizeApiError(error);
       setFieldErrors(Object.fromEntries(Object.keys(form)
         .filter((field) => rejected[field])
         .map((field) => [field, "accountProfile.validation.serverField"])));
-      toast.error({ key: saveErrorKey(error) });
+      toast.error({ key: failureKeys[type] ?? "accountProfile.errors.rejected" });
       setSaving(false);
     }
   }
@@ -61,6 +62,7 @@ function DoctorProfileForm({ profile, onSaved, onCancel }) {
         onChange={(event) => {
           const { value } = event.target;
           setForm((current) => ({ ...current, [name]: value }));
+          setFieldErrors((current) => ({ ...current, [name]: undefined }));
         }}
         readOnly={saving}
         {...props}

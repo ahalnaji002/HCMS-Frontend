@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
-import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
+import { exceedsPasswordByteLimit, meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, useToast } from "@/presentation/components/ui";
 import { useAuth } from "@/presentation/context/useAuth";
 import PasswordField from "@/presentation/features/password-change/PasswordField";
@@ -16,7 +16,7 @@ function validate({ current_password, new_password, new_password_confirmation })
 
   if (!new_password) errors.new_password = "passwordChange.errors.newRequired";
   else if (!meetsPasswordPolicy(new_password)) errors.new_password = "passwordChange.errors.newPolicy";
-  else if (new TextEncoder().encode(new_password).length > 72) errors.new_password = "passwordChange.errors.newTooLong";
+  else if (exceedsPasswordByteLimit(new_password)) errors.new_password = "passwordChange.errors.newTooLong";
   else if (new_password === current_password) errors.new_password = "passwordChange.errors.newSame";
 
   if (!new_password_confirmation) errors.new_password_confirmation = "passwordChange.errors.confirmationRequired";
