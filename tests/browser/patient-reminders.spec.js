@@ -155,3 +155,36 @@ test("reminder loading errors are safe and recover on retry", async ({ page }) =
   await expect(page.getByRole("status")).toContainText("You have no reminders yet.");
   expect(attempts).toBeGreaterThanOrEqual(3);
 });
+
+const cancelledAppointment = { id: 44, purpose: "Cancelled scan", appointment_date: "2026-11-20 10:00:00", status: "CANCELLED" };
+const completedAppointment = { id: 45, purpose: "Completed checkup", appointment_date: "2026-11-10 11:00:00", status: "COMPLETED" };
+const appointmentReminder = (id, referenceId, status) => ({
+  id, user_id: 17, type: "APPOINTMENT", reference_type: "TREATMENT_APPOINTMENT", reference_id: referenceId,
+  remind_at: "2026-11-09 08:00:00", status, sent_at: null,
+});
+
+test("offers only scheduled appointments and keeps names on reminders for closed ones", async ({ page }) => {
+  await setupPatient(page, async () => {
+    await page.route("**/api/patient/treatment-plans/12/appointments", (route) => reply(route, {
+      appointments: [appointment, cancelledAppointment, completedAppointment],
+    }));
+    await page.route("**/api/patient/reminders", (route) => reply(route, {
+      reminders: [appointmentReminder(74, 44, "CANCELLED"), appointmentReminder(75, 45, "SENT")],
+    }));
+  });
+  await page.getByLabel("Reminder for").selectOption("APPOINTMENT");
+  const options = page.getByLabel("Appointment", { exact: true }).getByRole("option");
+  await expect(options).toHaveText(["Choose an item", /Follow-up visit/]);
+  await expect(page.getByRole("heading", { name: /Cancelled scan.*Daily care/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Completed checkup.*Daily care/ })).toBeVisible();
+});
+
+test("shows the empty hint when no appointment is scheduled", async ({ page }) => {
+  await setupPatient(page, () => page.route("**/api/patient/treatment-plans/12/appointments", (route) => reply(route, {
+    appointments: [cancelledAppointment, completedAppointment],
+  })));
+  await page.getByLabel("Reminder for").selectOption("APPOINTMENT");
+  await expect(page.getByText("No items of this type are available in your treatment plans.")).toBeVisible();
+  await expect(page.getByLabel("Appointment", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Schedule reminder" })).toBeDisabled();
+});

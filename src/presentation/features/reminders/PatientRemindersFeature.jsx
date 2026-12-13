@@ -87,6 +87,7 @@ function PatientRemindersFeature() {
             type: "APPOINTMENT",
             id: String(item.id),
             planTitle: plan.title,
+            status: item.status,
             label: `${item.purpose} — ${formatLocalDateTime(item.appointment_date, i18n.language)} — ${plan.title}`,
           }));
           return { medications, appointments };
@@ -106,7 +107,11 @@ function PatientRemindersFeature() {
     return () => { active = false; };
   }, [patientWorkspace, referenceReloadKey, i18n.language]);
 
-  const availableReferences = useMemo(() => referenceState[type.toLowerCase()] ?? [], [referenceState, type]);
+  // Only the form is filtered: referenceLabelByKey below still needs closed
+  // appointments to name the reminders that already exist for them.
+  const availableReferences = useMemo(() => (type === "APPOINTMENT"
+    ? referenceState.appointment.filter((item) => item.status === "SCHEDULED")
+    : referenceState.medication), [referenceState, type]);
   const referenceLabelByKey = useMemo(() => {
     const allReferences = [...referenceState.medication, ...referenceState.appointment];
     return new Map(allReferences.map((item) => [`${item.type ?? ""}:${item.id}`, item.label]));
