@@ -160,7 +160,12 @@ function PatientRemindersFeature() {
       if (error.response?.status === 400) setFormError("validation");
       else if (error.response?.status === 403) setFormError("forbidden");
       else if (error.response?.status === 404) setFormError("referenceNotFound");
-      else if (error.response?.status === 409) setFormError("stateConflict");
+      else if (error.response?.status === 409) {
+        // On create, 409 only means the appointment was closed after the form loaded.
+        setFormError("appointmentClosed");
+        setReferenceId("");
+        retryReferences();
+      }
       else setFormError(error.response ? "createFailed" : "network");
     } finally {
       setSaving(false);

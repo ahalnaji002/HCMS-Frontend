@@ -188,3 +188,29 @@ test("shows the empty hint when no appointment is scheduled", async ({ page }) =
   await expect(page.getByLabel("Appointment", { exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Schedule reminder" })).toBeDisabled();
 });
+
+test("explains a refused appointment reminder and drops the closed appointment from the form", async ({ page }) => {
+  const later = { id: 46, purpose: "Blood test", appointment_date: "2026-11-25 10:00:00", status: "SCHEDULED" };
+  const dueAt = futureLocalDateTime();
+  let closed = false;
+  await setupPatient(page, async () => {
+    await page.route("**/api/patient/treatment-plans/12/appointments", (route) => reply(route, {
+      appointments: [closed ? { ...appointment, status: "CANCELLED" } : appointment, later],
+    }));
+    await page.route("**/api/patient/reminders", (route) => {
+      if (route.request().method() !== "POST") return reply(route, { reminders: [] });
+      closed = true;
+      return reply(route, {}, 409);
+    });
+  });
+  await page.getByLabel("Reminder for").selectOption("APPOINTMENT");
+  const select = page.getByLabel("Appointment", { exact: true });
+  await select.selectOption("43");
+  await page.getByLabel("Reminder date and time").fill(dueAt);
+  await page.getByRole("button", { name: "Schedule reminder" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("That appointment is no longer scheduled, so no reminder was created.");
+  await expect(select.getByRole("option")).toHaveText(["Choose an item", /Blood test/]);
+  await expect(select).toHaveValue("");
+  await expect(page.getByLabel("Reminder date and time")).toHaveValue(dueAt);
+});
