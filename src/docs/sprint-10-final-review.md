@@ -94,6 +94,8 @@ The browser feature tests mock API responses at the browser boundary. They verif
 
 ## Remaining work and closure boundary
 
+> **Status update (2026-12-13):** issues #75 to #79 are now closed. Their work is merged into `develop` (doctor emergency status #75, public emergency form #76, patient alert cancellation #77, patient assistance tracking #78, user and organization management #79), and the Admin NGO selector uses `GET /api/admin/ngos`. The record below is kept as written on the review date. Live backend integration and physical-device testing are still unverified.
+
 At review time, GitHub issues #75–#79 are open follow-on tasks in the repository. Their current descriptions identify:
 
 - **#75 Doctor emergency status:** blocked on an approved backend list endpoint for assigned alerts.
