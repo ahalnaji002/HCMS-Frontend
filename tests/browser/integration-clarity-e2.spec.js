@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 // Pre-release E2 (integration audit, clarity): names on the admin emergency
 // card (INT-04), the activity log page (INT-05), readable doctor pickers
@@ -176,4 +177,17 @@ test.describe("patient notifications and copy (INT-07, INT-08)", () => {
     await page.getByRole("combobox", { name: "Are you currently taking medication?" }).selectOption("YES");
     await expect(page.getByLabel("List the medicines you take")).toBeVisible();
   });
+});
+
+test("a doctor workload card can only be saved once something changed", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/doctor-workload");
+  const card = page.getByRole("article").filter({ hasText: "Dr. Khaled" });
+  const save = card.getByRole("button", { name: "Save availability and capacity" });
+  await expect(card.getByText("No changes to save yet.")).toBeVisible();
+  await expectSaveFollowsChanges(save, card.getByLabel("Administrative capacity"), "2", "5");
+  await card.getByLabel("Availability").selectOption("UNAVAILABLE");
+  await expect(save).toBeEnabled();
+  await card.getByLabel("Availability").selectOption("AVAILABLE");
+  await expect(save).toBeDisabled();
 });

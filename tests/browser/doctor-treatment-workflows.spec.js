@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 const token = "doctor-treatment-workflow-test-token";
 const doctor = { id: 18, full_name: "Dr. Noor", role: "DOCTOR", status: "ACTIVE" };
@@ -174,4 +175,45 @@ test("Doctor plan management clears plan details when assignment access is lost"
   await expect(page.getByRole("alert")).toContainText("You no longer have access to this patient's treatment plans.");
   await expect(plans.getByLabel("Plan title")).toHaveCount(0);
   await expect(plans.getByText("This patient has no treatment plans yet.")).toBeVisible();
+});
+
+async function openPlan(page) {
+  await setupDoctor(page);
+  const base = `**/api/doctor/treatment-plans/${plan.id}`;
+  await page.route(`**/api/doctor/patients/${patient.id}/treatment-plans`, (route) => reply(route, { treatment_plans: [plan] }));
+  await page.route(`**/api/doctor/patients/${patient.id}/treatment-plans/${plan.id}`, (route) => reply(route, { treatment_plan: plan }));
+  await page.route(`${base}/medications`, (route) => reply(route, { medications: [medication] }));
+  await page.route(`${base}/medications/${medication.id}`, (route) => reply(route, { medication }));
+  await page.route(`${base}/appointments`, (route) => reply(route, { appointments: [appointment] }));
+  await page.route(`${base}/appointments/${appointment.id}`, (route) => reply(route, { appointment }));
+  await page.goto("/doctor/patients");
+  await page.getByRole("tab", { name: "Treatment plans" }).click();
+  const plans = page.locator("#doctor-treatment-plans");
+  await plans.getByRole("button", { name: /Recovery plan/ }).click();
+  return plans;
+}
+
+test("an existing plan can only be saved once something changed", async ({ page }) => {
+  const plans = await openPlan(page);
+  const save = plans.getByRole("button", { name: "Save changes" });
+  await expectSaveFollowsChanges(save, plans.getByLabel("Plan title"), "Recovery plan", "Longer plan");
+  await plans.getByLabel("Status").selectOption("COMPLETED");
+  await expect(save).toBeEnabled();
+  await plans.getByLabel("Status").selectOption("ACTIVE");
+  await expect(save).toBeDisabled();
+});
+
+test("a medication edit can only be saved once something changed", async ({ page }) => {
+  const plans = await openPlan(page);
+  await plans.getByRole("listitem").filter({ hasText: "Vitamin D" }).getByRole("button", { name: "Edit" }).click();
+  const save = plans.getByRole("button", { name: "Save medication" });
+  await expectSaveFollowsChanges(save, plans.getByLabel("Dosage"), "1000 IU", "2000 IU");
+});
+
+test("an appointment edit can only be saved once something changed", async ({ page }) => {
+  const plans = await openPlan(page);
+  await plans.getByRole("listitem").filter({ hasText: "Follow-up" }).getByRole("button", { name: "Edit" }).click();
+  const save = plans.getByRole("button", { name: "Save appointment" });
+  await expectSaveFollowsChanges(save, plans.getByLabel("Date and time (Palestine local time)"), "2026-12-05T09:15", "2026-12-06T09:15");
+  await expectSaveFollowsChanges(save, plans.getByLabel("Purpose"), "Follow-up", "Check-up");
 });

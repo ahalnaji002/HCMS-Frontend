@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { Badge, Button, ConfirmAction, DescriptionList, EmptyState, ErrorState, TextareaField, TextField, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 
@@ -62,14 +64,20 @@ function validateAllocation(values, t) {
   return "";
 }
 
-function AllocationForm({ allocation, saving, onCancel, onSubmit }) {
-  const { t } = useTranslation();
-  const [values, setValues] = useState(() => allocation ? {
+function formFromAllocation(allocation) {
+  return {
     resource_name: allocation.resource_name ?? "",
     quantity: String(allocation.quantity ?? 1),
     delivery_date: allocation.delivery_date?.slice(0, 10) ?? "",
     notes: allocation.notes ?? "",
-  } : EMPTY_ALLOCATION);
+  };
+}
+
+function AllocationForm({ allocation, saving, onCancel, onSubmit }) {
+  const { t } = useTranslation();
+  const [values, setValues] = useState(() => (allocation ? formFromAllocation(allocation) : EMPTY_ALLOCATION));
+  // Compared as they would be sent; a new allocation may always be sent.
+  const changed = !allocation || hasChanges(toPayload(values, true), toPayload(formFromAllocation(allocation), true));
   const [validationError, setValidationError] = useState(null);
 
   function updateField(event) {
@@ -97,10 +105,11 @@ function AllocationForm({ allocation, saving, onCancel, onSubmit }) {
       <TextField label={t("ngoAssistance.allocations.fields.deliveryDate")} name="delivery_date" type="date" value={values.delivery_date} onChange={updateField} />
       <TextareaField className="sm:col-span-2" label={t("ngoAssistance.allocations.fields.notes")} name="notes" value={values.notes} onChange={updateField} rows={3} error={errorFor("notes")} />
       <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <Button type="submit" loading={saving} loadingText={t("ngoAssistance.allocations.saving")}>
+        <Button type="submit" disabled={!changed} loading={saving} loadingText={t("ngoAssistance.allocations.saving")}>
           {t(allocation ? "ngoAssistance.allocations.saveChanges" : "ngoAssistance.allocations.add")}
         </Button>
         {allocation && <Button variant="secondary" disabled={saving} onClick={onCancel}>{t("ngoAssistance.allocations.cancelEdit")}</Button>}
+        {!changed && <NoChangesHint />}
       </div>
     </form>
   );

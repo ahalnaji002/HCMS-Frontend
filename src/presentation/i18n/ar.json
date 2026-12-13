@@ -1721,7 +1721,8 @@
     "loading": "جارٍ التحميل…",
     "loadError": "تعذّر التحميل.",
     "retry": "إعادة المحاولة",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "noChanges": "لا توجد تغييرات للحفظ بعد."
   },
   "specializations": {
     "generalMedicine": "طب عام",

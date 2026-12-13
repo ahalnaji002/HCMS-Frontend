@@ -1,3 +1,4 @@
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
 import { Alert, Button, Card, DescriptionList, LoadingState, PageHeader, SelectField, StatusBadge, TextareaField, TextField } from "@/presentation/components/ui";
 
 const ANSWER_FIELDS = ["chronic_conditions", "medications", "allergies"];
@@ -12,7 +13,7 @@ function answerText(t, answer, details) {
 // administration starts reviewing, the answers are shown as readable text
 // instead of greyed-out fields (UX-18), with a way to request a correction.
 function PatientIntakeSection({
-  t, intake, form, isLoading, isSaving, error, canEdit,
+  t, intake, form, isLoading, isSaving, error, canEdit, changed,
   correctionRequests, correctionMessage, isCorrectionSubmitting,
   onFieldChange, onSubmit, onCorrectionChange, onCorrectionSubmit,
 }) {
@@ -58,9 +59,12 @@ function PatientIntakeSection({
                 </div>
               ))}
               <TextareaField name="additional_information" label={t("patientWorkspace.additionalInformation")} value={form.additional_information || ""} onChange={onFieldChange} maxLength={10000} />
-              <Button type="submit" loading={isSaving} loadingText={t("patientWorkspace.saving")}>
-                {t(intake ? "patientWorkspace.saveChanges" : "patientWorkspace.submit")}
-              </Button>
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" disabled={!changed} loading={isSaving} loadingText={t("patientWorkspace.saving")}>
+                  {t(intake ? "patientWorkspace.saveChanges" : "patientWorkspace.submit")}
+                </Button>
+                {!changed && <NoChangesHint />}
+              </div>
             </form>
           </Card>
         ) : (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { FULL_NAME_MAX, isValidPhone } from "@/domain/profile/profileRules";
 import { useToast } from "@/presentation/components/ui";
 import { useAuth } from "@/presentation/context/useAuth";
@@ -88,6 +89,15 @@ function formFromIntake(intake) {
   return Object.fromEntries(
     Object.keys(EMPTY_FORM).map((field) => [field, intake[field] ?? EMPTY_FORM[field]]),
   );
+}
+
+// What an intake says: details of an answer other than YES do not count.
+function intakeContent(form) {
+  const content = { ...form };
+  for (const name of ["chronic_conditions", "medications", "allergies"]) {
+    if (content[`${name}_answer`] !== "YES") content[`${name}_details`] = "";
+  }
+  return content;
 }
 
 export default function usePatientWorkspace() {
@@ -422,6 +432,9 @@ export default function usePatientWorkspace() {
     ? t(`patientWorkspace.status.${intake.status}`)
     : t("patientWorkspace.status.NOT_SUBMITTED");
 
+  // A first submission always may be sent; an update only when it differs.
+  const intakeChanged = !intake || hasChanges(intakeContent(form), intakeContent(formFromIntake(intake)));
+
   return {
     t, intake, form, isLoading, isSaving, error,
     profile, profileLoading, profileError, profileForm, profileFieldErrors,
@@ -431,7 +444,7 @@ export default function usePatientWorkspace() {
     assignments, assignmentsLoading, assignmentsError, diagnoses, diagnosesLoading, diagnosesError,
     alertForm, setAlertForm, alertNotice, alertError,
     isAlertSubmitting, isAlertDialogOpen, openAlertDialog, closeAlertDialog, correctionRequests, correctionMessage, setCorrectionMessage,
-    isCorrectionSubmitting, canEdit, statusLabel,
+    isCorrectionSubmitting, canEdit, intakeChanged, statusLabel,
     updateField, handleSubmit, handleAlertSubmit, handleCancelPatientAlert, handleCorrectionSubmit,
     retryProfile, retryAlerts, retryAssignments, retryDiagnoses, retryMedicalRecord,
     updateProfileField, cancelProfileEdit, handleProfileSubmit, setProfileEditing,

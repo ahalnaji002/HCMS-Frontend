@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
 import { Button, Card, ErrorState, LoadingState, PageHeader, TextField, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 
@@ -143,6 +144,8 @@ function SystemSettingsFeature() {
               {SETTING_FIELDS.map((field) => {
                 const setting = settings[field.key];
                 const unavailable = !setting;
+                // Compared as they would be sent, so null and blank are equal.
+                const changed = !unavailable && normalizedValue(field, values[field.key] ?? "") !== normalizedValue(field, setting.setting_value ?? "");
                 return (
                   <Card key={field.key} as="article" title={t(`systemSettings.fields.${field.key}.label`)} description={t(`systemSettings.fields.${field.key}.description`)}>
                     <form noValidate onSubmit={(event) => { event.preventDefault(); save(field); }}>
@@ -159,9 +162,12 @@ function SystemSettingsFeature() {
                         hint={setting?.updated_at ? t("systemSettings.updatedAt", { date: dateTime(setting.updated_at) }) : undefined}
                       />
                       {unavailable && <p className="mt-3 text-sm text-text-secondary">{t("systemSettings.unavailable")}</p>}
-                      <Button type="submit" className="mt-5" disabled={unavailable || Boolean(savingKey)} loading={savingKey === field.key} loadingText={t("systemSettings.saving")}>
-                        {t("systemSettings.save")}
-                      </Button>
+                      <div className="mt-5 flex flex-wrap gap-3">
+                        <Button type="submit" disabled={!changed || Boolean(savingKey)} loading={savingKey === field.key} loadingText={t("systemSettings.saving")}>
+                          {t("systemSettings.save")}
+                        </Button>
+                        {!unavailable && !changed && <NoChangesHint />}
+                      </div>
                     </form>
                   </Card>
                 );

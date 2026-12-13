@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import {
   Button, ConfirmAction, EmptyState, ErrorState, LoadingState, SelectField, StatusBadge,
   TextareaField, TextField, useToast,
@@ -45,6 +47,11 @@ function appointmentApiValue(value) {
   return wallClock.length === 16 ? `${wallClock}:00` : wallClock;
 }
 
+// The editable values only, with the time written as it would be sent.
+function appointmentContent(draft) {
+  return { ...draft, appointment_date: appointmentApiValue(draft.appointment_date) };
+}
+
 // One list (medications or appointments) with its loading state, items, and form.
 function useResource(plan, kind, service) {
   const { doctorWorkspace } = useApplicationServices();
@@ -82,6 +89,9 @@ function TreatmentPlanResourcesSection({ plan }) {
   const [appointmentMode, setAppointmentMode] = useState("none");
   const [medicationDraft, setMedicationDraft] = useState(EMPTY_MEDICATION);
   const [appointmentDraft, setAppointmentDraft] = useState(EMPTY_APPOINTMENT);
+  // The record as it was opened for editing.
+  const [savedMedication, setSavedMedication] = useState(EMPTY_MEDICATION);
+  const [savedAppointment, setSavedAppointment] = useState(EMPTY_APPOINTMENT);
   const [medicationFieldErrors, setMedicationFieldErrors] = useState({});
   const [appointmentFieldErrors, setAppointmentFieldErrors] = useState({});
   const [savingMedication, setSavingMedication] = useState(false);
@@ -104,7 +114,9 @@ function TreatmentPlanResourcesSection({ plan }) {
   async function editMedication(item) {
     try {
       const response = await doctorWorkspace.getTreatmentPlanMedication(plan.id, item.id);
-      setMedicationDraft({ ...EMPTY_MEDICATION, ...response.data.medication });
+      const opened = { ...EMPTY_MEDICATION, ...response.data.medication };
+      setMedicationDraft(opened);
+      setSavedMedication(opened);
       setMedicationMode("edit");
       setMedicationFieldErrors({});
     } catch (error) {
@@ -116,7 +128,9 @@ function TreatmentPlanResourcesSection({ plan }) {
     try {
       const response = await doctorWorkspace.getTreatmentPlanAppointment(plan.id, item.id);
       const appointment = response.data.appointment;
-      setAppointmentDraft({ ...EMPTY_APPOINTMENT, ...appointment, appointment_date: appointmentInputValue(appointment.appointment_date) });
+      const opened = { ...EMPTY_APPOINTMENT, ...appointment, appointment_date: appointmentInputValue(appointment.appointment_date) };
+      setAppointmentDraft(opened);
+      setSavedAppointment(opened);
       setAppointmentMode("edit");
       setAppointmentFieldErrors({});
     } catch (error) {
@@ -220,6 +234,7 @@ function TreatmentPlanResourcesSection({ plan }) {
         onCreate={() => { setMedicationDraft(EMPTY_MEDICATION); setMedicationMode("create"); setMedicationFieldErrors({}); }}
         onCancel={() => setMedicationMode("none")} onEdit={editMedication} onChange={setMedicationDraft} onSave={saveMedication}
         busyDelete={busyDelete} onDelete={removeItem}
+        changed={medicationMode !== "edit" || hasChanges(medicationDraft, savedMedication)}
       />
       <ResourcePanel
         kind="appointment" t={t} resource={appointments}
@@ -227,12 +242,13 @@ function TreatmentPlanResourcesSection({ plan }) {
         onCreate={() => { setAppointmentDraft(EMPTY_APPOINTMENT); setAppointmentMode("create"); setAppointmentFieldErrors({}); }}
         onCancel={() => setAppointmentMode("none")} onEdit={editAppointment} onChange={setAppointmentDraft} onSave={saveAppointment}
         busyDelete={busyDelete} onDelete={removeItem}
+        changed={appointmentMode !== "edit" || hasChanges(appointmentContent(appointmentDraft), appointmentContent(savedAppointment))}
       />
     </section>
   );
 }
 
-function ResourcePanel({ kind, t, resource, mode, draft, fieldErrors, saving, onCreate, onCancel, onEdit, onChange, onSave, busyDelete, onDelete }) {
+function ResourcePanel({ kind, t, resource, mode, draft, fieldErrors, saving, onCreate, onCancel, onEdit, onChange, onSave, busyDelete, onDelete, changed }) {
   const { dateTime } = useFormatDate();
   const isMedication = kind === "medication";
   const root = isMedication ? "doctorPlanResources.medication" : "doctorPlanResources.appointment";
@@ -331,8 +347,9 @@ function ResourcePanel({ kind, t, resource, mode, draft, fieldErrors, saving, on
             );
           })}
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" size="sm" loading={saving} loadingText={t("doctorPlanResources.saving")}>{t(`${root}.save`)}</Button>
+            <Button type="submit" size="sm" disabled={!changed} loading={saving} loadingText={t("doctorPlanResources.saving")}>{t(`${root}.save`)}</Button>
             <Button variant="secondary" size="sm" onClick={onCancel}>{t("doctorPlanResources.cancel")}</Button>
+            {!changed && <NoChangesHint />}
           </div>
         </form>
       )}

@@ -24,7 +24,7 @@ function PatientWorkspaceFeature() {
     assignmentsLoading, assignmentsError, diagnosesLoading, diagnosesError,
     assignments, diagnoses, alertForm, setAlertForm, alertNotice, alertError,
     isAlertSubmitting, isAlertDialogOpen, openAlertDialog, closeAlertDialog, correctionRequests, correctionMessage, setCorrectionMessage,
-    isCorrectionSubmitting, canEdit,
+    isCorrectionSubmitting, canEdit, intakeChanged,
     updateField, handleSubmit, handleAlertSubmit, handleCancelPatientAlert, handleCorrectionSubmit,
     retryProfile, retryAlerts, retryAssignments, retryDiagnoses, retryMedicalRecord,
     updateProfileField, cancelProfileEdit, handleProfileSubmit, setProfileEditing,
@@ -77,6 +77,7 @@ function PatientWorkspaceFeature() {
         isSaving={isSaving}
         error={error}
         canEdit={canEdit}
+        changed={intakeChanged}
         correctionRequests={correctionRequests}
         correctionMessage={correctionMessage}
         isCorrectionSubmitting={isCorrectionSubmitting}

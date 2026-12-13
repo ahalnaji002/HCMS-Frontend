@@ -1,3 +1,5 @@
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { Button, Card, DescriptionList, ErrorState, LoadingState, PageHeader, SelectField, TextField } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 import PasswordCard from "@/presentation/features/password-change/PasswordCard";
@@ -12,6 +14,7 @@ function PatientProfileSection({
   onRetry, onEdit, onCancel, onFieldChange, onSubmit,
 }) {
   const { date } = useFormatDate();
+  const changed = Boolean(profile) && hasChanges(form, profile);
 
   return (
     <div id="patient-profile">
@@ -65,8 +68,9 @@ function PatientProfileSection({
                 </div>
                 {Object.keys(fieldErrors).length > 0 && <p role="alert" className="mt-4 text-sm text-danger">{t("patientWorkspace.profileValidation.summary")}</p>}
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <Button type="submit" disabled={loading} loading={saving} loadingText={t("patientWorkspace.saving")}>{t("patientWorkspace.saveProfile")}</Button>
+                  <Button type="submit" disabled={loading || !changed} loading={saving} loadingText={t("patientWorkspace.saving")}>{t("patientWorkspace.saveProfile")}</Button>
                   <Button variant="secondary" onClick={onCancel} disabled={saving}>{t("patientWorkspace.cancel")}</Button>
+                  {!changed && <NoChangesHint />}
                 </div>
               </form>
             </Card>

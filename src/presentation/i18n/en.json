@@ -1705,7 +1705,8 @@
     "loading": "Loading…",
     "loadError": "This could not be loaded.",
     "retry": "Try again",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "noChanges": "No changes to save yet."
   },
   "specializations": {
     "generalMedicine": "General Medicine",
