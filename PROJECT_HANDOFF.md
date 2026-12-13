@@ -43,14 +43,15 @@ directory.
 | `/register/doctor` | Public | Doctor registration |
 | `/register/ngo` | Public | NGO registration |
 | `/patient` | Authenticated PATIENT | Overview: "Needs your attention", care team, summary |
-| `/patient/profile` · `/patient/health-information` · `/patient/medical-record` · `/patient/treatment-plans` · `/patient/medications-appointments` · `/patient/emergency-alerts` · `/patient/messages` · `/patient/notifications` · `/patient/reminders` | Authenticated PATIENT | Separate workspace pages; floating Emergency button on every patient page. Assistance tracking is not yet enabled in navigation. |
+| `/patient/profile` · `/patient/health-information` · `/patient/medical-record` · `/patient/treatment-plans` · `/patient/medications-appointments` · `/patient/emergency-alerts` · `/patient/assistance-requests` · `/patient/messages` · `/patient/notifications` · `/patient/reminders` | Authenticated PATIENT | Separate workspace pages; floating Emergency button on every patient page. Assistance request tracking (#78) and changing the password from the profile page (#114) are available. |
 | `/doctor` | Authenticated DOCTOR | Overview with role dashboard and assigned patient summary |
 | `/doctor/patients` | Authenticated DOCTOR | Patient list and full patient file (intake, record, plans, diagnoses, notes, assistance request) |
+| `/doctor/emergency-alerts` | Authenticated DOCTOR | Assigned emergency alerts and their status changes (#75) |
 | `/doctor/messages` · `/doctor/notifications` | Authenticated DOCTOR | Shared messaging and notifications pages |
 | `/ngo` | Authenticated NGO | NGO dashboard summary |
 | `/ngo/assistance-requests` · `/ngo/assistance-requests/:requestId` · `/ngo/notifications` | Authenticated NGO | Request list/detail, review/status actions, resource allocations, and notifications |
 | `/admin` | Authenticated ADMIN | Overview: "Needs your attention" and system summary |
-| `/admin/emergency-alerts` · `/admin/patient-intakes` · `/admin/assignments` · `/admin/doctor-workload` · `/admin/join-requests` · `/admin/support` · `/admin/notifications` · `/admin/settings` · `/admin/reports` | Authenticated ADMIN | One page per available task; user/organization management and assistance assignment remain unavailable pending approved endpoints |
+| `/admin/emergency-alerts` · `/admin/patient-intakes` · `/admin/assignments` · `/admin/doctor-workload` · `/admin/join-requests` · `/admin/support` · `/admin/users` · `/admin/organizations` · `/admin/assistance-requests` · `/admin/activity-logs` · `/admin/notifications` · `/admin/settings` · `/admin/reports` | Authenticated ADMIN | One page per available task, including user and organization management (#79) and assigning assistance requests to an NGO |
 
 Role routes are guarded by `RequireRole`; backend authorization remains the
 security boundary. Password recovery and reset are out of scope.
