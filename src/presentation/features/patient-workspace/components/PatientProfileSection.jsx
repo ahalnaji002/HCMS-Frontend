@@ -1,5 +1,6 @@
 import { Button, Card, DescriptionList, ErrorState, LoadingState, PageHeader, SelectField, TextField } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
+import PasswordCard from "@/presentation/features/password-change/PasswordCard";
 
 function todayDateOnly() {
   const today = new Date();
@@ -70,6 +71,8 @@ function PatientProfileSection({
               </form>
             </Card>
           )}
+
+      <PasswordCard className="mt-6" />
     </div>
   );
 }

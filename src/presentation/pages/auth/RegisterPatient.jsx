@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { meetsPasswordPolicy } from "@/domain/auth/passwordPolicy";
 import { Alert, Button, buttonClasses, SelectField, TextField } from "@/presentation/components/ui";
 
 import LanguageToggle from "@/presentation/components/common/LanguageToggle";
@@ -188,12 +189,7 @@ function RegisterPatient() {
       errors.gender = t("registerPatient.errors.genderRequired");
     }
 
-    if (
-      formData.password.length < 8 ||
-      !/[A-Z]/.test(formData.password) ||
-      !/[a-z]/.test(formData.password) ||
-      !/\d/.test(formData.password)
-    ) {
+    if (!meetsPasswordPolicy(formData.password)) {
       errors.password = t("registerPatient.errors.passwordPolicy");
     } else if (new TextEncoder().encode(formData.password).length > 72) {
       errors.password = t("registerPatient.errors.passwordTooLong");
