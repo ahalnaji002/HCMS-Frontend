@@ -3,6 +3,12 @@ import { expect, test } from "@playwright/test";
 const token = "role-profile-browser-test-token";
 
 const accounts = {
+  DOCTOR: {
+    path: "/doctor",
+    link: "My profile",
+    profile: { id: 2, full_name: "Dana Doctor", email: "dana@example.test", role: "DOCTOR", account_status: "ACTIVE", phone: "0592000002", specialization: "Family medicine", license_number: "LIC-77" },
+    shows: ["Dana Doctor", "dana@example.test", "0592000002", "Family medicine", "LIC-77"],
+  },
   NGO: {
     path: "/ngo",
     link: "Organization profile",
@@ -35,7 +41,9 @@ async function setup(page, role, path = `${accounts[role].path}/profile`) {
 }
 
 async function openSidebarLink(page, name) {
-  const menu = page.getByRole("button", { name: "Menu" });
+  // The header must be rendered before asking whether the phone menu exists.
+  await expect(page.locator("#role-navigation")).toBeAttached();
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name, exact: true }).click();
 }
@@ -49,6 +57,11 @@ for (const [role, account] of Object.entries(accounts)) {
     const main = page.getByRole("main");
     for (const value of account.shows) await expect(main.getByText(value, { exact: true })).toBeVisible();
     await expect(main.getByRole("textbox")).toHaveCount(0);
+  });
+
+  test(`${role} has their profile last in the sidebar`, async ({ page }) => {
+    await setup(page, role);
+    await expect(page.locator("#role-navigation").getByRole("link", { includeHidden: true }).last()).toHaveText(account.link);
   });
 
   test(`${role} changes their password and stays signed in`, async ({ page }) => {
@@ -88,4 +101,71 @@ for (const [role, account] of Object.entries(accounts)) {
       await expect(main.getByText(account.shows[0], { exact: true })).toBeVisible();
     });
   }
+}
+
+async function startEditing(page, onPatch) {
+  const { profile } = accounts.DOCTOR;
+  await setup(page, "DOCTOR");
+  await page.route("**/api/profile", (route) => route.request().method() === "PATCH"
+    ? onPatch(route)
+    : reply(route, { profile }));
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Edit profile" }).click();
+  return main;
+}
+
+test("a doctor edits only their name and phone, and the header shows the new name", async ({ page }) => {
+  const sent = [];
+  const main = await startEditing(page, (route) => {
+    sent.push(route.request().postDataJSON());
+    return reply(route, { profile: { ...accounts.DOCTOR.profile, ...sent.at(-1) } });
+  });
+  await expect(main.getByRole("textbox")).toHaveCount(2);
+  await main.getByLabel("Full name").fill(" Dana Updated ");
+  await main.getByLabel("Phone number").fill("");
+  await main.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Your profile was updated." })).toBeVisible();
+  expect(sent).toEqual([{ full_name: "Dana Updated", phone: null }]);
+  await expect(main.getByText("Dana Updated", { exact: true })).toBeVisible();
+  await expect(page.locator('[aria-controls="account-menu"]')).toHaveAccessibleName(/Dana Updated/);
+});
+
+test("a doctor profile is validated before anything is sent", async ({ page }) => {
+  let requests = 0;
+  const main = await startEditing(page, (route) => {
+    requests += 1;
+    return reply(route, {});
+  });
+  await main.getByLabel("Full name").fill("  ");
+  await main.getByLabel("Phone number").fill("123");
+  await main.getByRole("button", { name: "Save profile" }).click();
+  await expect(main.getByText("Enter your full name.")).toBeVisible();
+  await expect(main.getByText(/10-digit phone number/)).toBeVisible();
+  expect(requests).toBe(0);
+
+  await main.getByRole("button", { name: "Cancel" }).click();
+  await expect(main.getByText("Dana Doctor", { exact: true })).toBeVisible();
+});
+
+test("a doctor sees which field the server rejected", async ({ page }) => {
+  const main = await startEditing(page, (route) => route.fulfill({
+    status: 400,
+    json: { success: false, message: "Validation failed", errors: { phone: "phone is invalid" } },
+  }));
+  await main.getByRole("button", { name: "Save profile" }).click();
+  await expect(main.getByLabel("Phone number")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not save your profile." })).toBeVisible();
+});
+
+for (const [failure, message] of [["403", "no longer allowed"], ["500", "server could not save"], ["network", "Could not reach the server"]]) {
+  test(`a doctor profile save ${failure} failure keeps what was typed`, async ({ page }) => {
+    const main = await startEditing(page, (route) => failure === "network"
+      ? route.abort("internetdisconnected")
+      : reply(route, {}, Number(failure)));
+    await main.getByLabel("Full name").fill("Dana Unsaved");
+    await main.getByRole("button", { name: "Save profile" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
+    await expect(main.getByLabel("Full name")).toHaveValue("Dana Unsaved");
+    await expect(page.locator('[aria-controls="account-menu"]')).toHaveAccessibleName(/Dana Doctor/);
+  });
 }

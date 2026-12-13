@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { useToast } from "@/presentation/components/ui";
+import { useAuth } from "@/presentation/context/useAuth";
 
 const EMPTY_FORM = {
   current_problem: "",
@@ -94,6 +95,7 @@ export default function usePatientWorkspace() {
   // Results of actions go to the shared toast; failed loads stay in their
   // section with a retry; the emergency dialog keeps its own messages.
   const toast = useToast();
+  const { updateUser } = useAuth();
   const [intake, setIntake] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [isLoading, setIsLoading] = useState(true);
@@ -309,6 +311,7 @@ export default function usePatientWorkspace() {
       setProfile(updatedProfile);
       setProfileForm(profileFormFrom(updatedProfile));
       setProfileEditing(false);
+      updateUser({ full_name: updatedProfile.full_name });
       setProfileFieldErrors({});
       toast.success({ key: "patientWorkspace.profileSaved" });
     } catch (requestError) {

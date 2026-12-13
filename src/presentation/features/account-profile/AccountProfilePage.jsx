@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
-import { Card, DescriptionList, ErrorState, LoadingState, PageHeader } from "@/presentation/components/ui";
+import { Button, Card, DescriptionList, ErrorState, LoadingState, PageHeader } from "@/presentation/components/ui";
+import { useAuth } from "@/presentation/context/useAuth";
+import DoctorProfileForm from "@/presentation/features/account-profile/DoctorProfileForm";
 import PasswordCard from "@/presentation/features/password-change/PasswordCard";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
 
 // Profile fields each role has on top of name, email and phone.
 const ROLE_FIELDS = {
   ADMIN: [],
+  DOCTOR: ["specialization", "license_number"],
   NGO: ["organization_name", "registration_number", "address", "contact_phone"],
 };
 
@@ -19,6 +22,8 @@ function AccountProfilePage({ role }) {
   const { t } = useTranslation();
   const { profile: profileService } = useApplicationServices();
   const specializationLabel = useSpecializationLabel();
+  const { updateUser } = useAuth();
+  const [editing, setEditing] = useState(false);
   const [profile, setProfile] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -36,6 +41,15 @@ function AccountProfilePage({ role }) {
     setAttempt((value) => value + 1);
   }
 
+  function handleSaved(updated) {
+    setProfile(updated);
+    setEditing(false);
+    updateUser({ full_name: updated.full_name });
+  }
+
+  // The API lets only doctors (and patients, on their own page) edit.
+  const canEdit = role === "DOCTOR";
+
   function display(field) {
     const value = field === "specialization" ? specializationLabel(profile[field]) : profile[field];
     return value && LTR_FIELDS.has(field) ? <span dir="ltr">{value}</span> : value;
@@ -43,10 +57,15 @@ function AccountProfilePage({ role }) {
 
   return (
     <>
-      <PageHeader title={t(`roleNavigation.${role.toLowerCase()}.profile`)} description={t("accountProfile.help")} />
+      <PageHeader
+        title={t(`roleNavigation.${role.toLowerCase()}.profile`)}
+        description={t("accountProfile.help")}
+        actions={canEdit && profile && !editing && <Button variant="secondary" onClick={() => setEditing(true)}>{t("accountProfile.edit")}</Button>}
+      />
 
       {failed ? <ErrorState message={t("accountProfile.loadError")} onRetry={retry} retryLabel={t("accountProfile.retry")} />
         : !profile ? <LoadingState label={t("accountProfile.loading")} />
+          : editing ? <DoctorProfileForm profile={profile} onSaved={handleSaved} onCancel={() => setEditing(false)} />
           : (
             <Card>
               <DescriptionList

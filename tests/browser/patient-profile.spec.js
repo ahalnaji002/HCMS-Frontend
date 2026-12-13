@@ -71,6 +71,7 @@ test("patient can edit approved fields while email and National ID stay read-onl
   });
   expect(savedPayload).not.toHaveProperty("email");
   expect(savedPayload).not.toHaveProperty("national_id");
+  await expect(page.locator('[aria-controls="account-menu"]')).toHaveAccessibleName(/Lina Updated/);
 });
 
 test("profile validates editable fields before sending a PATCH", async ({ page }) => {
@@ -588,4 +589,9 @@ test("the dialog tells password managers which account is changing", async ({ pa
   const username = ui.dialog.locator('input[autocomplete="username"]');
   await expect(username).toHaveValue("lina@example.test");
   await expect(username).toBeHidden();
+});
+
+test("the patient has their profile last in the sidebar", async ({ page }) => {
+  await setupPatient(page);
+  await expect(page.locator("#role-navigation").getByRole("link", { includeHidden: true }).last()).toHaveText("My profile");
 });
