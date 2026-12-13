@@ -1438,6 +1438,7 @@
       "createFailed": "Could not schedule the reminder. Try again.",
       "referenceNotFound": "That medication or appointment is no longer available. Refresh your treatment plan items.",
       "stateConflict": "The reminder status changed. The reminder list has been refreshed.",
+      "appointmentClosed": "That appointment is no longer scheduled, so no reminder was created.",
       "notFound": "This reminder is no longer available.",
       "actionFailed": "Could not cancel the reminder. Try again."
     }
