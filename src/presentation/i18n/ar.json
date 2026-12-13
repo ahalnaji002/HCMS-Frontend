@@ -1761,7 +1761,11 @@
     "fields": {
       "full_name": "الاسم الكامل",
       "email": "البريد الإلكتروني",
-      "phone": "رقم الهاتف"
+      "phone": "رقم الهاتف",
+      "organization_name": "اسم المنظمة",
+      "registration_number": "رقم التسجيل",
+      "address": "العنوان",
+      "contact_phone": "هاتف التواصل"
     }
   }
 }

@@ -1745,7 +1745,11 @@
     "fields": {
       "full_name": "Full name",
       "email": "Email address",
-      "phone": "Phone number"
+      "phone": "Phone number",
+      "organization_name": "Organization name",
+      "registration_number": "Registration number",
+      "address": "Address",
+      "contact_phone": "Contact phone"
     }
   }
 }

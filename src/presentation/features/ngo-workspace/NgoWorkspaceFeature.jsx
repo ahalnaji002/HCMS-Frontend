@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { ButtonLink, Card, ConfirmAction, DescriptionList, EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge, useToast } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
+import AccountProfilePage from "@/presentation/features/account-profile/AccountProfilePage";
 import RoleDashboard from "@/presentation/features/role-dashboard/RoleDashboard";
 import NotificationsFeature from "@/presentation/features/notifications/NotificationsFeature";
 import NgoResourceAllocationsSection from "@/presentation/features/ngo-workspace/NgoResourceAllocationsSection";
@@ -167,6 +168,7 @@ function NgoWorkspaceFeature() {
     <Route index element={overview} />
     <Route path="assistance-requests" element={<RequestList />} />
     <Route path="assistance-requests/:requestId" element={<RequestDetail />} />
+    <Route path="profile" element={<AccountProfilePage role="NGO" />} />
     <Route path="notifications" element={<NotificationsFeature role="NGO" />} />
     <Route path="*" element={<Navigate to="/ngo" replace />} />
   </Routes>;

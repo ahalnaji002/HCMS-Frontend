@@ -3,6 +3,12 @@ import { expect, test } from "@playwright/test";
 const token = "role-profile-browser-test-token";
 
 const accounts = {
+  NGO: {
+    path: "/ngo",
+    link: "Organization profile",
+    profile: { id: 3, full_name: "Noor Coordinator", email: "noor@example.test", role: "NGO", account_status: "ACTIVE", phone: null, organization_name: "Relief Hands", registration_number: "NGO-2044", address: "Gaza City", contact_phone: "082000000" },
+    shows: ["Noor Coordinator", "noor@example.test", "Relief Hands", "NGO-2044", "Gaza City", "082000000", "—"],
+  },
   ADMIN: {
     path: "/admin",
     link: "Admin profile",

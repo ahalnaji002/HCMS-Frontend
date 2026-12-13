@@ -8,6 +8,7 @@ import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLa
 // Profile fields each role has on top of name, email and phone.
 const ROLE_FIELDS = {
   ADMIN: [],
+  NGO: ["organization_name", "registration_number", "address", "contact_phone"],
 };
 
 // Values that read left to right in both languages.
