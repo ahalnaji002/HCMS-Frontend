@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 const token = "patient-profile-browser-test-token";
 const patient = { id: 88, full_name: "Lina Patient", email: "lina@example.test", role: "PATIENT", status: "ACTIVE" };
@@ -594,4 +595,49 @@ test("the dialog tells password managers which account is changing", async ({ pa
 test("the patient has their profile last in the sidebar", async ({ page }) => {
   await setupPatient(page);
   await expect(page.locator("#role-navigation").getByRole("link", { includeHidden: true }).last()).toHaveText("My profile");
+});
+
+test("the patient can only save the profile once something changed", async ({ page }) => {
+  await setupPatient(page);
+  const section = page.locator("#patient-profile");
+  await section.getByRole("button", { name: "Edit profile" }).click();
+  const save = section.getByRole("button", { name: "Save profile" });
+  await expect(section.getByText("No changes to save yet.")).toBeVisible();
+  await expectSaveFollowsChanges(save, section.getByLabel("Full name"), "Lina Patient", "Lina Changed");
+  await expectSaveFollowsChanges(save, section.getByLabel("Date of birth"), "1998-04-12", "1998-04-13");
+  await section.getByLabel("Gender").selectOption("MALE");
+  await expect(save).toBeEnabled();
+  await section.getByLabel("Gender").selectOption("FEMALE");
+  await expect(save).toBeDisabled();
+});
+
+test("submitted health information can only be saved once something changed", async ({ page }) => {
+  await setupPatient(page);
+  await page.route("**/api/patient/intake", (route) => reply(route, {
+    intake: {
+      status: "SUBMITTED",
+      current_problem: "Headache",
+      symptoms: "Pain",
+      symptom_onset: "Last week",
+      chronic_conditions_answer: "NO",
+      chronic_conditions_details: null,
+      medications_answer: "NO",
+      medications_details: null,
+      allergies_answer: "UNKNOWN",
+      allergies_details: null,
+      additional_information: null,
+    },
+  }));
+  await page.goto("/patient/health-information");
+  const section = page.locator("#patient-intake");
+  const save = section.getByRole("button", { name: "Save changes" });
+  await expectSaveFollowsChanges(save, section.getByLabel("What current health problem"), "Headache", "Migraine");
+
+  // Details typed for a YES answer stop counting when the answer goes back.
+  const medication = section.getByRole("combobox", { name: "Are you currently taking medication?" });
+  await medication.selectOption("YES");
+  await section.getByLabel("List the medicines you take").fill("Aspirin");
+  await expect(save).toBeEnabled();
+  await medication.selectOption("NO");
+  await expect(save).toBeDisabled();
 });

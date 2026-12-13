@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import {
   Button, Card, EmptyState, ErrorState, LoadingState, SelectableCard, SelectField, StatusBadge,
   TextareaField, TextField, useToast,
@@ -195,6 +197,8 @@ function DoctorTreatmentPlansSection({ patientId }) {
 
 function PlanEditor({ plan, t, busy, onSave }) {
   const [form, setForm] = useState(() => formFromPlan(plan));
+  // A new plan may always be sent; an existing one only when it differs.
+  const changed = !plan || hasChanges(form, formFromPlan(plan));
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -232,9 +236,12 @@ function PlanEditor({ plan, t, busy, onSave }) {
           options={Object.entries(t("doctorTreatmentPlans.statuses", { returnObjects: true })).map(([value, label]) => ({ value, label }))}
         />
       )}
-      <Button type="submit" disabled={!form.title.trim() || !form.start_date} loading={busy} loadingText={t("doctorTreatmentPlans.saving")}>
-        {plan ? t("doctorTreatmentPlans.saveChanges") : t("doctorTreatmentPlans.create")}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={!changed || !form.title.trim() || !form.start_date} loading={busy} loadingText={t("doctorTreatmentPlans.saving")}>
+          {plan ? t("doctorTreatmentPlans.saveChanges") : t("doctorTreatmentPlans.create")}
+        </Button>
+        {!changed && <NoChangesHint />}
+      </div>
     </form>
   );
 }

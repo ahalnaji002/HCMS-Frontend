@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 const admin = { id: 1, full_name: "System Administrator", role: "ADMIN", status: "ACTIVE" };
 const settings = [
@@ -99,4 +100,16 @@ test("shows safe save failures and loading errors with a retry", async ({ page }
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("textbox", { name: "Setting value" }).nth(0)).toHaveValue("HCMS");
   expect(attempts).toBeGreaterThanOrEqual(2);
+});
+
+test("each setting can only be saved once something changed", async ({ page }) => {
+  await page.goto("/admin/settings");
+  const values = page.getByRole("textbox", { name: "Setting value" });
+  const saves = page.getByRole("button", { name: "Save setting" });
+  await expect(page.getByText("No changes to save yet.")).toHaveCount(3);
+  await expectSaveFollowsChanges(saves.nth(0), values.nth(0), "HCMS", "HCMS Care");
+  await expectSaveFollowsChanges(saves.nth(1), values.nth(1), "help@example.test", "");
+  // A setting with no value yet: blank stays unchanged.
+  await expectSaveFollowsChanges(saves.nth(2), values.nth(2), "", "0591234567");
+  await expect(saves.nth(0)).toBeDisabled();
 });

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 const token = "role-profile-browser-test-token";
 
@@ -154,6 +155,7 @@ test("a doctor sees which field the server rejected", async ({ page }) => {
     status: 400,
     json: { success: false, message: "Validation failed", errors: { phone: "phone is invalid" } },
   }));
+  await main.getByLabel("Phone number").fill("0592000009");
   await main.getByRole("button", { name: "Save profile" }).click();
   await expect(main.getByLabel("Phone number")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("alert").filter({ hasText: "Could not save your profile." })).toBeVisible();
@@ -185,4 +187,14 @@ test("a corrected doctor field loses its error, and a blank-looking phone is rej
   await phone.fill("0592000003");
   await expect(phone).not.toHaveAttribute("aria-invalid", "true");
   expect(requests).toBe(0);
+});
+
+test("a doctor can only save once something changed", async ({ page }) => {
+  const main = await startEditing(page, (route) => reply(route, {}));
+  const save = main.getByRole("button", { name: "Save profile" });
+  await expect(main.getByText("No changes to save yet.")).toBeVisible();
+  await expectSaveFollowsChanges(save, main.getByLabel("Full name"), "Dana Doctor", "Dana Changed");
+  await expectSaveFollowsChanges(save, main.getByLabel("Phone number"), "0592000002", "0592000009");
+  await main.getByLabel("Full name").fill("  Dana Doctor  ");
+  await expect(save).toBeDisabled();
 });

@@ -993,7 +993,6 @@
       "plans": "Treatment plans",
       "assistance": "Assistance request"
     },
-    "noRecordChanges": "Nothing to save yet: edit a field first.",
     "eyebrow": "Doctor workspace",
     "title": "Assigned patients and care follow-up",
     "loading": "Loading assigned patients...",
@@ -1705,7 +1704,8 @@
     "loading": "Loading…",
     "loadError": "This could not be loaded.",
     "retry": "Try again",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "noChanges": "No changes to save yet."
   },
   "specializations": {
     "generalMedicine": "General Medicine",

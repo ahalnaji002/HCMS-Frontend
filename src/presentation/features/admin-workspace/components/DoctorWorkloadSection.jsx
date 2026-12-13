@@ -1,5 +1,12 @@
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { Badge, Button, Card, EmptyState, SelectField, TextField } from "@/presentation/components/ui";
 import { useSpecializationLabel } from "@/presentation/hooks/useSpecializationLabel";
+
+// The editable values as they would be saved.
+function workloadOf({ availability, capacity_limit }) {
+  return { availability, capacity_limit: capacity_limit === "" || capacity_limit == null ? null : Number(capacity_limit) };
+}
 
 function DoctorWorkloadSection({ t, doctors, drafts, onDraftChange, busyId, onSave }) {
   const specializationLabel = useSpecializationLabel();
@@ -9,6 +16,7 @@ function DoctorWorkloadSection({ t, doctors, drafts, onDraftChange, busyId, onSa
     <div id="admin-workload" className="grid gap-4 lg:grid-cols-2">
       {doctors.map((doctor) => {
         const draft = drafts[doctor.id] || { availability: doctor.availability, capacity_limit: doctor.capacity_limit ?? "" };
+        const changed = hasChanges(workloadOf(draft), workloadOf(doctor));
         const load = Number(doctor.active_assignment_count || 0);
         const full = doctor.capacity_limit !== null && doctor.capacity_limit !== undefined && load >= Number(doctor.capacity_limit);
         return (
@@ -41,9 +49,12 @@ function DoctorWorkloadSection({ t, doctors, drafts, onDraftChange, busyId, onSa
                 onChange={(event) => onDraftChange(doctor.id, { ...draft, capacity_limit: event.target.value })}
               />
             </div>
-            <Button variant="secondary" className="mt-4" loading={busyId === `doctor-${doctor.id}`} disabled={busyId !== null} onClick={() => onSave(doctor)}>
-              {t("adminIntakes.saveWorkload")}
-            </Button>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button variant="secondary" loading={busyId === `doctor-${doctor.id}`} disabled={busyId !== null || !changed} onClick={() => onSave(doctor)}>
+                {t("adminIntakes.saveWorkload")}
+              </Button>
+              {!changed && <NoChangesHint />}
+            </div>
           </Card>
         );
       })}

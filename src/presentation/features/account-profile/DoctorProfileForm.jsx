@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
 import { FULL_NAME_MAX, isValidPhone } from "@/domain/profile/profileRules";
 import { Button, Card, TextField, useToast } from "@/presentation/components/ui";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { normalizeApiError } from "@/presentation/utils/normalizeApiError";
 
 // Same rules as the patient profile and the API. Returns translation keys.
@@ -30,6 +32,7 @@ function DoctorProfileForm({ profile, onSaved, onCancel }) {
   // Translation keys rather than text, so a shown error follows the language.
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const changed = hasChanges(form, profile);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -78,8 +81,9 @@ function DoctorProfileForm({ profile, onSaved, onCancel }) {
           {field("phone", { type: "tel", dir: "ltr", autoComplete: "tel" })}
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button type="submit" loading={saving} loadingText={t("accountProfile.saving")}>{t("accountProfile.save")}</Button>
+          <Button type="submit" disabled={!changed} loading={saving} loadingText={t("accountProfile.saving")}>{t("accountProfile.save")}</Button>
           <Button variant="secondary" onClick={onCancel} disabled={saving}>{t("accountProfile.cancel")}</Button>
+          {!changed && <NoChangesHint />}
         </div>
       </form>
     </Card>

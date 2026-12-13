@@ -42,7 +42,7 @@ test("the medical record cannot be saved until something changes (UX-03)", async
   const save = page.getByRole("button", { name: "Save medical record" });
   await expect(page.getByLabel("Blood type")).toHaveValue("A+");
   await expect(save).toBeDisabled();
-  await expect(page.getByText("Nothing to save yet")).toBeVisible();
+  await expect(page.getByText("No changes to save yet.")).toBeVisible();
 
   // Whitespace alone is not a change.
   await page.getByLabel("Allergies").fill("   ");

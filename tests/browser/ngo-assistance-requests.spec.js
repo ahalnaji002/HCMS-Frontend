@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectSaveFollowsChanges } from "./support/saveButton";
 
 const token = "ngo-assistance-requests-test-token";
 const ngo = { id: 12, full_name: "Relief Organization", role: "NGO", status: "ACTIVE" };
@@ -434,4 +435,21 @@ test("allocation availability conflict shows a localized message and refreshes a
   await expect(page.getByRole("alert")).toContainText("Resources can be added only after the request is approved.");
   await expect(page.getByRole("button", { name: "Add allocation" })).toHaveCount(0);
   expect(resourceLoads).toBeGreaterThanOrEqual(2);
+});
+
+test("an allocation edit can only be saved once something changed", async ({ page }) => {
+  await authenticateAsNgo(page);
+  await page.route(`**/api/ngo/assistance-requests/${assistanceRequest.id}`, (route) => reply(route, {
+    assistance_request: { ...assistanceRequest, status: "APPROVED" },
+  }));
+  await page.route(`**/api/ngo/assistance-requests/${assistanceRequest.id}/resources`, (route) => reply(route, {
+    resource_allocations: [{ id: 701, resource_name: "First aid kit", quantity: 2, delivery_date: "2026-12-01", notes: null }],
+  }));
+  await page.goto(`/ngo/assistance-requests/${assistanceRequest.id}`);
+  await page.getByRole("button", { name: "Edit" }).click();
+  const save = page.getByRole("button", { name: "Save changes" });
+  await expectSaveFollowsChanges(save, page.getByLabel("Quantity", { exact: true }).first(), "2", "4");
+  await expectSaveFollowsChanges(save, page.getByLabel("Delivery date (optional)").first(), "2026-12-01", "");
+  // Adding a new allocation is not an edit: its button stays available.
+  await expect(page.getByRole("button", { name: "Add allocation" })).toBeEnabled();
 });
