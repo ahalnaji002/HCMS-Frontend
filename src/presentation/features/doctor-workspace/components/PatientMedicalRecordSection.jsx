@@ -1,3 +1,5 @@
+import NoChangesHint from "@/presentation/components/common/NoChangesHint";
+import { hasChanges } from "@/presentation/utils/hasChanges";
 import { useState } from "react";
 import { Button, Card, TextareaField } from "@/presentation/components/ui";
 
@@ -10,7 +12,7 @@ const fromRecord = (record) => Object.fromEntries(fields.map((field) => [field, 
 function PatientMedicalRecordSection({ t, record, isSaving, onSave }) {
   const [saved, setSaved] = useState(() => fromRecord(record));
   const [form, setForm] = useState(saved);
-  const changed = fields.some((field) => form[field].trim() !== saved[field].trim());
+  const changed = hasChanges(form, saved);
 
   async function submit(event) {
     event.preventDefault();
@@ -35,7 +37,7 @@ function PatientMedicalRecordSection({ t, record, isSaving, onSave }) {
           <Button type="submit" disabled={!changed} loading={isSaving} loadingText={t("doctorWorkspace.saving")}>
             {t("doctorWorkspace.saveRecord")}
           </Button>
-          {!changed && <p className="text-sm text-text-secondary">{t("doctorWorkspace.noRecordChanges")}</p>}
+          {!changed && <NoChangesHint />}
         </div>
       </form>
     </Card>
