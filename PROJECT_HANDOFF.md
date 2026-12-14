@@ -80,9 +80,10 @@ notification in this release. Issue 8.6 was merged into `develop` in commit
 The access token is held in `localStorage` under `hcms_access_token` and is
 sent as a Bearer token by the shared Axios client. On application startup,
 `AuthProvider` calls `GET /api/auth/me` to restore the authenticated user. The
-current release has no backend logout endpoint; logout removes the local token
-and user state. The route guard improves navigation only; the backend remains
-the authorization boundary.
+local token and user state are removed at once on logout, and
+`POST /api/auth/logout` ends the session on the server (see
+`src/docs/auth-contract.md`). The route guard improves navigation only; the
+backend remains the authorization boundary.
 
 ## Patient Intake and Care Coordination
 

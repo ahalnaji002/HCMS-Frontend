@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
 
+const apiBaseUrl = process.env.HCMS_API_URL || 'http://127.0.0.1:3000';
 const stamp = `${Date.now()}`;
 const patient = {
   full_name: 'HCMS Integration Patient',
@@ -99,21 +100,28 @@ test('real test backend supports registration, login, RBAC and failure recovery'
   await expect(page).toHaveURL(/\/patient$/);
   const token = await page.evaluate(() => localStorage.getItem('hcms_access_token'));
   expect(token).toBeTruthy();
-  const currentUser = await page.request.get(`${process.env.HCMS_API_URL || 'http://127.0.0.1:3000'}/api/auth/me`, {
+  const currentUser = await page.request.get(`${apiBaseUrl}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   expect(currentUser.status()).toBe(200);
   expect((await currentUser.json()).data.user.role).toBe('PATIENT');
-  const forbidden = await page.request.get(`${process.env.HCMS_API_URL || 'http://127.0.0.1:3000'}/api/admin/join-requests`, {
+  const forbidden = await page.request.get(`${apiBaseUrl}/api/admin/join-requests`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   expect(forbidden.status()).toBe(403);
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/patient$/);
 
-  // The application returns the backend's actual 401 for incorrect credentials.
+  // Logging out ends the session on the server: the old token is refused.
   await page.locator('[aria-controls="account-menu"]').click();
+  const loggedOut = page.waitForResponse('**/api/auth/logout');
   await page.getByRole('button', { name: /log out/i }).click();
+  expect((await loggedOut).status()).toBe(200);
+  const afterLogout = await page.request.get(`${apiBaseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(afterLogout.status()).toBe(401);
+  // The application returns the backend's actual 401 for incorrect credentials.
   await login(page, patient.email, 'WrongPassword123');
   await expect(page.getByRole('alert')).toHaveText('The email address or password is incorrect.');
 

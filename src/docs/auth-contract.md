@@ -18,7 +18,7 @@ The current release includes:
 - NGO registration.
 - Reading the authenticated user.
 - JWT storage and transmission.
-- Logout on the frontend.
+- Logout, which ends the session on the server.
 - The documented registration outcome for Doctor and NGO accounts.
 - Displaying the latest Doctor or NGO application status returned by login.
 
@@ -119,6 +119,7 @@ contract.
 | --- | --- | --- |
 | Login | `POST` | `/api/auth/login` |
 | Current authenticated user | `GET` | `/api/auth/me` |
+| Logout | `POST` | `/api/auth/logout` |
 | Patient registration | `POST` | `/api/auth/register/patient` |
 | Doctor registration | `POST` | `/api/auth/register/doctor` |
 | NGO registration | `POST` | `/api/auth/register/ngo` |
@@ -293,8 +294,9 @@ Authenticated requests must send:
 Authorization: Bearer <token>
 ```
 
-If a request receives `401 Unauthorized`, the shared Axios interceptor removes
-the saved token. During application-start session restoration, `AuthProvider`
+If a request receives `401 Unauthorized` and it was sent with the token that is
+still saved, the shared Axios interceptor removes that token. A late answer to a
+request of an earlier session changes nothing. During application-start session restoration, `AuthProvider`
 also clears its authenticated-user state after a `401`; `RequireRole` then
 redirects an unauthenticated visitor to `/login`. The current interceptor does
 not itself navigate or synchronously reset React context for every in-session
@@ -303,15 +305,31 @@ tokens.
 
 ## Logout
 
-Logout is a frontend-only action in the current release.
+A session is one signed-in use of an account on one browser. All its tabs share
+it. `POST /api/auth/logout` takes no body, answers `200`, and ends only the
+session of the token it is sent with; the backend refuses that token afterwards.
 
 When the user logs out:
 
-1. Remove `hcms_access_token` from `localStorage`.
-2. Clear authenticated-user state.
-3. Redirect to `/login`.
+1. Keep the current token aside, write the logout marker (`hcms_logged_out`) to
+   `localStorage`, then remove `hcms_access_token`.
+2. Clear authenticated-user state and redirect to `/login`, without waiting for
+   the backend.
+3. Send `POST /api/auth/logout` in the background with
+   `Authorization: Bearer <captured token>` and `skipAuth: true`.
 
-No backend logout endpoint is used in the current release.
+A failed logout request is ignored: no message and no retry. Its `401` never
+reports an ended session.
+
+The other tabs of the browser react to the token being removed:
+
+- with the logout marker present, they sign out without a message;
+- without it (another tab received `401`), they show the "session ended" message.
+
+The marker is removed at the next login.
+
+A session also ends without a logout: the token expires, the password is changed
+in another session, or the account is suspended. The next request answers `401`.
 
 ## Current Frontend Audit
 

@@ -98,6 +98,7 @@ test.describe("activity log (INT-05)", () => {
     await expect(items.nth(0)).toContainText("System Administrator");
     await expect(items.nth(1)).toContainText("Email not registered in the system");
     await expect(items.nth(2)).toContainText("Created a medical record");
+    await expect(page.getByRole("combobox", { name: "Activity type" }).locator('option[value="LOGOUT"]')).toHaveText("Signed out");
 
     await page.getByRole("button", { name: "Next" }).click();
     await expect(items).toHaveCount(1);

@@ -6,6 +6,16 @@ export async function login(credentials) {
   });
 }
 
+// Takes the token itself: the browser has already forgotten it, and a later
+// login must not change which session is ended. skipAuth keeps a 401 here from
+// being reported as an ended session.
+export async function logout(token) {
+  return api.post("/api/auth/logout", null, {
+    skipAuth: true,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 export async function getCurrentUser() {
   return api.get("/api/auth/me");
 }

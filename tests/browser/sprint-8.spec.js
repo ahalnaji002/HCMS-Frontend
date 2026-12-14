@@ -53,6 +53,11 @@ test('login stores session; restore sends bearer token; role guard and logout wo
     expect(route.request().headers().authorization).toBe(`Bearer ${token}`);
     await reply(route, { user });
   });
+  let loggedOutWith;
+  await page.route('**/api/auth/logout', (route) => {
+    loggedOutWith = route.request().headers().authorization;
+    return reply(route, {});
+  });
   await page.route('**/api/ngo/dashboard', (route) => reply(route, dashboard));
   await fillLogin(page);
   await page.locator('button[type=submit]').click();
@@ -65,6 +70,7 @@ test('login stores session; restore sends bearer token; role guard and logout wo
   await page.getByRole('button', { name: /log out/i }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await storedToken(page)).toBeNull();
+  await expect.poll(() => loggedOutWith).toBe(`Bearer ${token}`);
   await page.goto('/ngo');
   await expect(page).toHaveURL(/\/login$/);
 });

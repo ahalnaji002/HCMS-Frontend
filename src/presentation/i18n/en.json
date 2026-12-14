@@ -156,7 +156,7 @@
   },
   "login": {
     "sessionExpiredTitle": "Your session has ended",
-    "sessionExpiredDescription": "For your security you are signed out after an hour. Sign in again to continue where you were.",
+    "sessionExpiredDescription": "For your security your session has ended. Sign in again to continue where you were.",
     "title": "Log in",
     "description": "Log in to access the Healthcare Conflict Management System.",
     "email": "Email address",
@@ -1362,6 +1362,7 @@
     "actions": {
       "LOGIN_SUCCESS": "Signed in",
       "LOGIN_FAILED": "Failed sign-in",
+      "LOGOUT": "Signed out",
       "CHANGE_PASSWORD": "Changed password",
       "ACTIVATE_USER": "Activated an account",
       "DEACTIVATE_USER": "Deactivated an account",

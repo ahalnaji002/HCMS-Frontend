@@ -14,8 +14,10 @@ export function clearAuthToken() {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
-// Fired when a signed-in request is rejected with 401 (the token expired or
-// was revoked). AuthProvider listens and ends the session in the UI.
+// Fired when a signed-in request is rejected with 401: the session ended (it
+// expired, the password was changed on another device, or the account was
+// suspended). AuthProvider listens and signs the user out in the UI. The logout
+// request itself never fires it.
 export const SESSION_EXPIRED_EVENT = "hcms:session-expired";
 
 // A request that gets no answer within this time fails like a lost
@@ -44,7 +46,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && !error.config?.skipAuth && getAuthToken()) {
+    // A late answer to a request of an earlier session must not end this one.
+    const token = getAuthToken();
+
+    if (error.response?.status === 401 && !error.config?.skipAuth && token && error.config?.headers?.Authorization === `Bearer ${token}`) {
       clearAuthToken();
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
