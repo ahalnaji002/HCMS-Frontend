@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { Button, Card, TextareaField, TextField, useToast } from "@/presentation/components/ui";
 import AssistanceRequestTracker from "@/presentation/features/assistance-requests/AssistanceRequestTracker";
+import { organizationDetail } from "@/presentation/features/assistance-requests/organizationDetail";
 
 function errorKey(error) {
   const status = error.response?.status;
@@ -39,7 +40,7 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
   const [form, setForm] = useState({ request_type: "", description: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  const [submissions, setSubmissions] = useState(0);
+  const [listVersion, setListVersion] = useState(0);
 
   // The server lists every request the Doctor submitted; keep this Patient's.
   const listPatientRequests = useCallback(async () => {
@@ -74,7 +75,7 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
     setFieldErrors({});
     try {
       await doctorWorkspace.createPatientAssistanceRequest(patient.id, payload);
-      setSubmissions((count) => count + 1);
+      setListVersion((version) => version + 1);
       setForm({ request_type: "", description: "" });
       toast.success({ key: "doctorAssistanceRequest.created" });
     } catch (requestError) {
@@ -133,13 +134,11 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
         <h2 id="doctor-patient-assistance-requests" className="text-xl font-bold">{t("doctorAssistanceRequest.listTitle")}</h2>
         {/* A new key after each submission reloads the list. */}
         <AssistanceRequestTracker
-          key={submissions}
+          key={listVersion}
           listRequests={listPatientRequests}
           listResources={doctorWorkspace.listSubmittedAssistanceRequestResources}
           emptyLabel={t("doctorAssistanceRequest.empty")}
-          requestDetails={(request) => [
-            { label: t("doctorAssistanceRequests.organization"), value: request.ngo_name ?? t("doctorAssistanceRequests.noOrganization") },
-          ]}
+          requestDetails={(request) => [organizationDetail(t, request)]}
         />
       </section>
     </div>
