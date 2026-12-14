@@ -25,3 +25,13 @@ _Avoid_: reset password
 **Password reset**:
 Regaining access after forgetting the password. Not part of the system.
 _Avoid_: change password, password recovery
+
+## Sessions
+
+**Session**:
+One signed-in use of an account on one browser or device, from login until it expires or is ended. All tabs of that browser share it. A user may have several at once.
+_Avoid_: login (that is the act that starts a Session)
+
+**Log out**:
+The user ends their current Session themselves. It signs out every tab of that browser; Sessions elsewhere stay.
+_Avoid_: session expired, sign out everywhere

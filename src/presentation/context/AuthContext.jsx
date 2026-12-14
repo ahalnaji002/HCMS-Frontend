@@ -24,13 +24,16 @@ export function AuthProvider({ children }) {
       try {
         const response = await auth.getCurrentUser();
 
-        if (isMounted) {
+        // Another tab may have signed out while this request was on its way.
+        if (!session.getToken()) {
+          if (!session.wasLoggedOut()) markSessionExpired();
+        } else if (isMounted) {
           setUser(response.data.user);
         }
       } catch (error) {
         if (error.response?.status === 401) {
           session.clear();
-          markSessionExpired();
+          if (!session.wasLoggedOut()) markSessionExpired();
         }
 
         if (isMounted) {
@@ -50,7 +53,7 @@ export function AuthProvider({ children }) {
     };
   }, [auth, session]);
 
-  // A request failed with 401 while signed in: the token expired (1 hour).
+  // A request failed with 401 while signed in: the session ended.
   useEffect(() => {
     function endExpiredSession() {
       markSessionExpired();
@@ -60,6 +63,14 @@ export function AuthProvider({ children }) {
     window.addEventListener(SESSION_EXPIRED_EVENT, endExpiredSession);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, endExpiredSession);
   }, []);
+
+  // Another tab logged out, or its session ended: this tab follows.
+  useEffect(() => session.onTokenRemovedElsewhere(({ loggedOut }) => {
+    setUser((current) => {
+      if (current && !loggedOut) markSessionExpired();
+      return null;
+    });
+  }), [session]);
 
   function startSession(token, authenticatedUser) {
     session.setToken(token);
@@ -71,9 +82,15 @@ export function AuthProvider({ children }) {
     setUser((current) => current && { ...current, ...changes });
   }
 
+  // Signs out at once; the server is told in the background and a failure
+  // changes nothing here.
   function logout() {
-    session.clear();
+    const token = session.getToken();
+
+    session.logout();
     setUser(null);
+
+    if (token) auth.logout(token).catch(() => {});
   }
 
   const value = {

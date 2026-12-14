@@ -11,6 +11,7 @@ export function createApplicationServices(repositories) {
     session,
     auth: {
       login: execute(auth.login),
+      logout: execute(auth.logout),
       getCurrentUser: execute(auth.getCurrentUser),
       registerPatient: execute(auth.registerPatient),
       registerDoctor: execute(auth.registerDoctor),
