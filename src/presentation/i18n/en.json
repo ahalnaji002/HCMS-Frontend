@@ -1042,9 +1042,8 @@
     "submit": "Submit assistance request",
     "submitting": "Submitting...",
     "created": "The assistance request was submitted successfully.",
-    "latestRequest": "Submitted request",
-    "status": "Status",
-    "statuses": { "PENDING": "Pending" },
+    "listTitle": "Requests for this patient",
+    "empty": "You have not submitted any assistance requests for this patient yet.",
     "errors": {
       "validation": "Check the request fields and try again.",
       "requestTypeRequired": "Enter a request type.",

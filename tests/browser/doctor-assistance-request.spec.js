@@ -9,7 +9,24 @@ const reply = (route, data, status = 200) => route.fulfill({
   json: { success: status < 400, data },
 });
 
-async function openDoctorWorkspace(page) {
+const submitted = (id, overrides) => ({
+  id,
+  patient_id: patient.id,
+  doctor_id: doctor.id,
+  ngo_id: null,
+  request_type: "Food support",
+  description: "Food supplies for the family.",
+  status: "PENDING",
+  submitted_at: "2026-11-12T09:00:00Z",
+  patient_name: patient.full_name,
+  ngo_name: null,
+  ...overrides,
+});
+
+const requestList = (page) => page.getByRole("region", { name: "Requests for this patient" });
+
+// `requests` is what the Doctor has submitted so far, for any patient.
+async function openDoctorWorkspace(page, { requests = [], onList } = {}) {
   await page.addInitScript((value) => localStorage.setItem("hcms_access_token", value), token);
   await page.route("**/api/auth/me", (route) => reply(route, { user: doctor }));
   await page.route("**/api/doctor/dashboard", (route) => reply(route, {
@@ -23,14 +40,67 @@ async function openDoctorWorkspace(page) {
   await page.route(`**/api/doctor/patients/${patient.id}/diagnoses`, (route) => reply(route, { diagnoses: [] }));
   await page.route(`**/api/doctor/patients/${patient.id}/medical-record`, (route) => reply(route, {}, 404));
   await page.route(`**/api/doctor/patients/${patient.id}/treatment-plans`, (route) => reply(route, { treatment_plans: [] }));
+  await page.route("**/api/doctor/assistance-requests", (route) => (onList
+    ? onList(route)
+    : reply(route, { assistance_requests: requests })));
+  await page.route("**/api/doctor/assistance-requests/*/resources", (route) => reply(route, { resource_allocations: [] }));
   await page.goto("/doctor/patients");
-  // The patient file is split into tabs.
+  await openAssistanceTab(page);
+}
+
+// The patient file is split into tabs.
+async function openAssistanceTab(page) {
   await page.getByRole("tab", { name: "Assistance request" }).click();
   await expect(page.locator("#doctor-assistance-request")).toBeVisible();
 }
 
-test("Doctor submits only approved assistance request fields and sees the created request", async ({ page }) => {
-  await openDoctorWorkspace(page);
+test("Doctor sees only the selected patient's requests under the form", async ({ page }) => {
+  await openDoctorWorkspace(page, {
+    requests: [
+      submitted(51, { request_type: "Transport", status: "UNDER_REVIEW", ngo_id: 3, ngo_name: "Relief Society" }),
+      submitted(50, { request_type: "Shelter", patient_id: 102, patient_name: "Patient B" }),
+    ],
+  });
+
+  const list = requestList(page);
+  await expect(list.getByRole("article")).toHaveCount(1);
+  await expect(list.getByRole("article")).toContainText("Transport");
+  await expect(list.getByRole("article")).toContainText("Under review");
+  await expect(list.getByRole("article")).toContainText("Relief Society");
+});
+
+test("Doctor sees a loading state, then an empty state for a patient with no requests", async ({ page }) => {
+  let finishLoading;
+  const loading = new Promise((resolve) => { finishLoading = resolve; });
+  await openDoctorWorkspace(page, {
+    onList: async (route) => {
+      await loading;
+      return reply(route, { assistance_requests: [submitted(50, { patient_id: 102 })] });
+    },
+  });
+
+  await expect(requestList(page).getByRole("status")).toHaveText("Loading your assistance requests...");
+  finishLoading();
+  await expect(requestList(page).getByRole("status")).toHaveText("You have not submitted any assistance requests for this patient yet.");
+});
+
+test("Doctor can still submit when the list of requests fails to load", async ({ page }) => {
+  await openDoctorWorkspace(page, { onList: (route) => reply(route, {}, 503) });
+  await page.route(`**/api/doctor/patients/${patient.id}/assistance-requests`, (route) => reply(route, { assistance_request: submitted(52) }, 201));
+
+  await expect(requestList(page).getByRole("alert")).toContainText("Could not load your assistance requests.");
+  await expect(requestList(page).getByRole("button", { name: "Try again" })).toBeVisible();
+
+  const section = page.locator("#doctor-assistance-request");
+  await section.getByLabel("Request type").fill("Food support");
+  await section.getByLabel("Describe the assistance needed").fill("Food supplies for the family.");
+  await section.getByRole("button", { name: "Submit assistance request" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "The assistance request was submitted successfully." })).toBeVisible();
+});
+
+test("Doctor submits only approved assistance request fields and sees the request listed", async ({ page }) => {
+  const requests = [];
+  await openDoctorWorkspace(page, { requests });
   let submittedPayload;
   let allowCreate;
   let signalCreateStarted;
@@ -40,17 +110,9 @@ test("Doctor submits only approved assistance request fields and sees the create
     submittedPayload = route.request().postDataJSON();
     signalCreateStarted();
     await createResponse;
-    await reply(route, {
-      assistance_request: {
-        id: 52,
-        patient_id: patient.id,
-        doctor_id: doctor.id,
-        request_type: "Medical supplies",
-        description: "Wheelchair needed",
-        status: "PENDING",
-        ngo_id: null,
-      },
-    }, 201);
+    const created = submitted(52, { request_type: "Medical supplies", description: "Wheelchair needed" });
+    requests.unshift(created);
+    await reply(route, { assistance_request: created }, 201);
   });
 
   const section = page.locator("#doctor-assistance-request");
@@ -62,10 +124,15 @@ test("Doctor submits only approved assistance request fields and sees the create
   allowCreate();
 
   await expect(page.getByRole("status").filter({ hasText: "The assistance request was submitted successfully." })).toBeVisible();
-  await expect(section).toContainText("Wheelchair needed");
-  await expect(section).toContainText("Pending");
+  const listed = requestList(page).getByRole("article");
+  await expect(listed).toContainText("Wheelchair needed");
+  await expect(listed).toContainText("Pending");
   expect(submittedPayload).toEqual({ request_type: "Medical supplies", description: "Wheelchair needed" });
   await expect(section.getByLabel("Request type")).toHaveValue("");
+
+  await page.reload();
+  await openAssistanceTab(page);
+  await expect(requestList(page).getByRole("article")).toContainText("Wheelchair needed");
 });
 
 test("Doctor form validates required fields and limits request type to 100 characters", async ({ page }) => {
