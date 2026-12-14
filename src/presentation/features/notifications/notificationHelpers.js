@@ -32,7 +32,7 @@ const LINKS = {
   TREATMENT_PLAN: { PATIENT: highlight("/patient/treatment-plans"), DOCTOR: "/doctor/patients" },
   ASSISTANCE_REQUEST: {
     PATIENT: highlight("/patient/assistance-requests"),
-    DOCTOR: "/doctor/patients",
+    DOCTOR: highlight("/doctor/assistance-requests"),
     NGO: (id) => `/ngo/assistance-requests/${id}`,
     ADMIN: highlight("/admin/assistance-requests"),
   },

@@ -8,6 +8,7 @@ import PatientIntakeSummary from "@/presentation/features/doctor-workspace/compo
 import PatientMedicalNotesSection from "@/presentation/features/doctor-workspace/components/PatientMedicalNotesSection";
 import PatientMedicalRecordSection from "@/presentation/features/doctor-workspace/components/PatientMedicalRecordSection";
 import DoctorAssistanceRequestSection from "@/presentation/features/doctor-workspace/components/DoctorAssistanceRequestSection";
+import DoctorAssistanceRequestsPage from "@/presentation/features/doctor-workspace/components/DoctorAssistanceRequestsPage";
 import DoctorEmergencyAlertsPage from "@/presentation/features/doctor-workspace/components/DoctorEmergencyAlertsPage";
 import DoctorTreatmentPlansSection from "@/presentation/features/doctor-workspace/components/DoctorTreatmentPlansSection";
 import MessagingFeature from "@/presentation/features/messaging/MessagingFeature";
@@ -103,6 +104,7 @@ function DoctorWorkspaceFeature() {
       <Route index element={overview} />
       <Route path="patients" element={patientsPage} />
       <Route path="emergency-alerts" element={<DoctorEmergencyAlertsPage />} />
+      <Route path="assistance-requests" element={<DoctorAssistanceRequestsPage />} />
       <Route path="profile" element={<AccountProfilePage role="DOCTOR" />} />
       <Route path="messages" element={<MessagingFeature role="DOCTOR" />} />
       <Route path="notifications" element={<NotificationsFeature role="DOCTOR" />} />
