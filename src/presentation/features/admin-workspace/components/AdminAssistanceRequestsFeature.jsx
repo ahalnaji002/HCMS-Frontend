@@ -34,9 +34,9 @@ function AdminAssistanceRequestsFeature() {
   // A link opened while this page is already on screen: the list may be old and
   // filtered. Show everything and load it again before highlighting. Done while
   // rendering so the highlight never runs against the old list.
-  const [linkedId, setLinkedId] = useState(highlightId);
-  if (highlightId !== linkedId) {
-    setLinkedId(highlightId);
+  const [handledHighlightId, setHandledHighlightId] = useState(highlightId);
+  if (highlightId !== handledHighlightId) {
+    setHandledHighlightId(highlightId);
     if (highlightId) {
       setFilter("ALL");
       setState((current) => ({ ...current, loading: true }));
@@ -44,7 +44,7 @@ function AdminAssistanceRequestsFeature() {
     }
   }
 
-  useHighlightFromUrl(!state.loading && state.requests.length > 0);
+  useHighlightFromUrl(!state.loading && !state.error && state.requests.length > 0);
 
   useEffect(() => {
     let active = true;

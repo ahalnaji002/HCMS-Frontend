@@ -227,4 +227,24 @@ test.describe("admin notifications", () => {
     // Cleaning the link does not put the old filter back.
     await expect(filter).toHaveValue("ALL");
   });
+
+  test("a request opened while the reload fails is highlighted after retrying", async ({ page }) => {
+    await setup(page, [outcomes[0]]);
+    let failing = false;
+    await page.route("**/api/admin/assistance-requests", (route) => (failing ? reply(route, {}, 500) : reply(route, { assistance_requests: [
+      { id: 7, status: "APPROVED", ngo_id: 3, ngo_name: "Hope Relief", request_type: "Food basket", description: "Already handed over", submitted_at: "2026-12-03T08:00:00Z", patient_name: "Heba", doctor_name: "Dr. Khaled" },
+    ] })));
+    await page.goto("/admin/assistance-requests");
+    await expect(page.getByText("No request is waiting for an organization.")).toBeVisible();
+
+    failing = true;
+    await openOutcome(page);
+    const retry = page.getByRole("main").getByRole("button", { name: "Retry" });
+    await expect(retry).toBeVisible();
+
+    failing = false;
+    await retry.click();
+    await expect(page.locator('[data-highlight-id="7"]')).toHaveAttribute("data-highlighted", "true");
+    await expect(page).toHaveURL(/\/admin\/assistance-requests$/);
+  });
 });
