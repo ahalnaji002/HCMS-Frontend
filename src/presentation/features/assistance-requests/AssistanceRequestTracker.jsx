@@ -35,7 +35,8 @@ function AllocatedResources({ resources, failed, onRetry }) {
 /**
  * Assistance requests with their status and allocated resources, as the signed-in
  * Patient or submitting Doctor follows them. `listRequests` and `listResources`
- * are application services; `requestDetails(request)` adds fields to each card.
+ * are application services, or other functions that keep the same identity between
+ * renders (a new one reloads the list). `requestDetails(request)` adds fields to each card.
  * A "?highlight=<requestId>" in the URL outlines that request.
  */
 function AssistanceRequestTracker({ listRequests, listResources, emptyLabel, requestDetails }) {

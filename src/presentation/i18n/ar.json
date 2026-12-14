@@ -609,8 +609,8 @@
     "description": "تابع طلبات المساعدة التي قدّمتها والموارد المخصصة لها.",
     "empty": "لم تقدّم أي طلب مساعدة حتى الآن.",
     "patient": "المريض",
-    "organisation": "المؤسسة",
-    "noOrganisation": "لم تُحدد بعد"
+    "organization": "المؤسسة",
+    "noOrganization": "لم تُحدد بعد"
   },
   "patientWorkspace": {
     "detailsLabels": {

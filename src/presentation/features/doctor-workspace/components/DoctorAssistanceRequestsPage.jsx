@@ -16,7 +16,7 @@ function DoctorAssistanceRequestsPage() {
         emptyLabel={t("doctorAssistanceRequests.empty")}
         requestDetails={(request) => [
           { label: t("doctorAssistanceRequests.patient"), value: request.patient_name },
-          { label: t("doctorAssistanceRequests.organisation"), value: request.ngo_name ?? t("doctorAssistanceRequests.noOrganisation") },
+          { label: t("doctorAssistanceRequests.organization"), value: request.ngo_name ?? t("doctorAssistanceRequests.noOrganization") },
         ]}
       />
     </section>

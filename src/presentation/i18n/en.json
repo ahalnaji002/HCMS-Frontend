@@ -605,8 +605,8 @@
     "description": "Follow the assistance requests you submitted and the resources allocated to them.",
     "empty": "You have not submitted any assistance requests yet.",
     "patient": "Patient",
-    "organisation": "Organization",
-    "noOrganisation": "Not assigned yet"
+    "organization": "Organization",
+    "noOrganization": "Not assigned yet"
   },
   "patientWorkspace": {
     "detailsLabels": {
