@@ -1297,6 +1297,10 @@
         "title": "New assistance request",
         "message": "Assistance request #{{id}} is waiting for an organization."
       },
+      "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED": {
+        "title": "Assistance request updated",
+        "message": "Assistance request #{{id}} is now: {{status}}."
+      },
       "CARE_DOCTOR_ASSIGNED": {
         "title": "A doctor has been assigned to your care",
         "message": "The administration reviewed your health form and assigned a doctor to follow you. You can message them from the Messages page."

@@ -159,4 +159,92 @@ test.describe("admin notifications", () => {
     await expect(page.getByRole("combobox", { name: "Show" })).toHaveValue("ALL");
     await expect(page.locator('[data-highlight-id="7"]')).toHaveAttribute("data-highlighted", "true");
   });
+
+  const outcomes = [
+    note(3, "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED", "ASSISTANCE_REQUEST", 7, { event_status: "APPROVED" }),
+    note(2, "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED", "ASSISTANCE_REQUEST", 8, { event_status: "REJECTED" }),
+    note(1, "ADMIN_ASSISTANCE_REQUEST_STATUS_CHANGED", "ASSISTANCE_REQUEST", 9, { event_status: "COMPLETED" }),
+  ];
+  const outcomeText = [
+    {
+      language: "en", bell: "Notifications, 3 unread", panel: "Latest notifications", title: "Assistance request updated",
+      messages: ["Assistance request #7 is now: Approved.", "Assistance request #8 is now: Rejected.", "Assistance request #9 is now: Completed."],
+    },
+    {
+      language: "ar", bell: "الإشعارات، 3 غير مقروءة", panel: "آخر الإشعارات", title: "تحديث على طلب المساعدة",
+      messages: ["حالة طلب المساعدة رقم 7 الآن: مقبول.", "حالة طلب المساعدة رقم 8 الآن: مرفوض.", "حالة طلب المساعدة رقم 9 الآن: مكتمل."],
+    },
+  ];
+
+  for (const { language, bell, panel, title, messages } of outcomeText) {
+    test(`assistance request outcomes read clearly in ${language}, in the bell and on the page`, async ({ page }) => {
+      await setup(page, outcomes);
+      await page.addInitScript((value) => localStorage.setItem("hcms-language", value), language);
+      await page.goto("/admin/notifications");
+
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { name: title })).toHaveCount(3);
+      for (const message of messages) await expect(main).toContainText(message);
+
+      await page.getByRole("button", { name: bell }).click();
+      const latest = page.getByRole("region", { name: panel });
+      await expect(latest).toContainText(title);
+      for (const message of messages) await expect(latest).toContainText(message);
+    });
+  }
+
+  const openOutcome = async (page) => {
+    await page.getByRole("button", { name: "Notifications, 1 unread" }).click();
+    await page.getByRole("region", { name: "Latest notifications" }).getByRole("button", { name: /Assistance request updated/ }).click();
+  };
+
+  test("an assistance request outcome opens the request from the bell", async ({ page }) => {
+    await setup(page, [outcomes[0]]);
+    await page.goto("/admin");
+    await openOutcome(page);
+    await expect(page.locator('[data-highlight-id="7"]')).toHaveAttribute("data-highlighted", "true");
+    await expect(page).toHaveURL(/\/admin\/assistance-requests$/);
+  });
+
+  test("an outcome opened while already on the requests page shows the current request", async ({ page }) => {
+    await setup(page, [outcomes[0]]);
+    let status = "PENDING";
+    await page.route("**/api/admin/assistance-requests", (route) => reply(route, { assistance_requests: [
+      { id: 7, status, ngo_id: 3, ngo_name: "Hope Relief", request_type: "Food basket", description: "Already handed over", submitted_at: "2026-12-03T08:00:00Z", patient_name: "Heba", doctor_name: "Dr. Khaled" },
+    ] }));
+    await page.goto("/admin/assistance-requests");
+    const filter = page.getByRole("combobox", { name: "Show" });
+    const card = page.locator('[data-highlight-id="7"]');
+    await expect(page.getByText("No request is waiting for an organization.")).toBeVisible();
+
+    status = "APPROVED";
+    await openOutcome(page);
+
+    await expect(filter).toHaveValue("ALL");
+    await expect(card).toHaveAttribute("data-highlighted", "true");
+    await expect(card).toContainText("Approved");
+    await expect(page).toHaveURL(/\/admin\/assistance-requests$/);
+    // Cleaning the link does not put the old filter back.
+    await expect(filter).toHaveValue("ALL");
+  });
+
+  test("a request opened while the reload fails is highlighted after retrying", async ({ page }) => {
+    await setup(page, [outcomes[0]]);
+    let failing = false;
+    await page.route("**/api/admin/assistance-requests", (route) => (failing ? reply(route, {}, 500) : reply(route, { assistance_requests: [
+      { id: 7, status: "APPROVED", ngo_id: 3, ngo_name: "Hope Relief", request_type: "Food basket", description: "Already handed over", submitted_at: "2026-12-03T08:00:00Z", patient_name: "Heba", doctor_name: "Dr. Khaled" },
+    ] })));
+    await page.goto("/admin/assistance-requests");
+    await expect(page.getByText("No request is waiting for an organization.")).toBeVisible();
+
+    failing = true;
+    await openOutcome(page);
+    const retry = page.getByRole("main").getByRole("button", { name: "Retry" });
+    await expect(retry).toBeVisible();
+
+    failing = false;
+    await retry.click();
+    await expect(page.locator('[data-highlight-id="7"]')).toHaveAttribute("data-highlighted", "true");
+    await expect(page).toHaveURL(/\/admin\/assistance-requests$/);
+  });
 });
