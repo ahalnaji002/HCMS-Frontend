@@ -30,6 +30,20 @@ function AdminAssistanceRequestsFeature() {
   const [busyId, setBusyId] = useState(null);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  // A link opened while this page is already on screen: the list may be old and
+  // filtered. Show everything and load it again before highlighting. Done while
+  // rendering so the highlight never runs against the old list.
+  const [linkedId, setLinkedId] = useState(highlightId);
+  if (highlightId !== linkedId) {
+    setLinkedId(highlightId);
+    if (highlightId) {
+      setFilter("ALL");
+      setState((current) => ({ ...current, loading: true }));
+      reload();
+    }
+  }
+
   useHighlightFromUrl(!state.loading && state.requests.length > 0);
 
   useEffect(() => {
