@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
-import { Button, Card, DescriptionList, TextareaField, TextField, useToast } from "@/presentation/components/ui";
+import { Button, Card, TextareaField, TextField, useToast } from "@/presentation/components/ui";
+import AssistanceRequestTracker from "@/presentation/features/assistance-requests/AssistanceRequestTracker";
+import { organizationDetail } from "@/presentation/features/assistance-requests/organizationDetail";
 
 function errorKey(error) {
   const status = error.response?.status;
@@ -37,8 +39,15 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
   const toast = useToast();
   const [form, setForm] = useState({ request_type: "", description: "" });
   const [fieldErrors, setFieldErrors] = useState({});
-  const [createdRequest, setCreatedRequest] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [listVersion, setListVersion] = useState(0);
+
+  // The server lists every request the Doctor submitted; keep this Patient's.
+  const listPatientRequests = useCallback(async () => {
+    const response = await doctorWorkspace.listSubmittedAssistanceRequests();
+    const requests = response?.data?.assistance_requests ?? [];
+    return { ...response, data: { assistance_requests: requests.filter((request) => request.patient_id === patient.id) } };
+  }, [doctorWorkspace, patient.id]);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -65,9 +74,8 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
     setSaving(true);
     setFieldErrors({});
     try {
-      const response = await doctorWorkspace.createPatientAssistanceRequest(patient.id, payload);
-      const request = response.data.assistance_request;
-      setCreatedRequest(request);
+      await doctorWorkspace.createPatientAssistanceRequest(patient.id, payload);
+      setListVersion((version) => version + 1);
       setForm({ request_type: "", description: "" });
       toast.success({ key: "doctorAssistanceRequest.created" });
     } catch (requestError) {
@@ -91,50 +99,49 @@ function DoctorAssistanceRequestSection({ patient, onAccessDenied }) {
   }
 
   return (
-    <Card
-      id="doctor-assistance-request"
-      title={t("doctorAssistanceRequest.title")}
-      description={t("doctorAssistanceRequest.description", { patientName: patient.full_name })}
-    >
-      <form onSubmit={submit} className="space-y-4" noValidate>
-        <TextField
-          label={t("doctorAssistanceRequest.fields.requestType")}
-          name="request_type"
-          required
-          maxLength={100}
-          value={form.request_type}
-          onChange={updateField}
-          error={fieldErrors.request_type}
-        />
-        <TextareaField
-          label={t("doctorAssistanceRequest.fields.description")}
-          name="description"
-          required
-          rows={4}
-          value={form.description}
-          onChange={updateField}
-          error={fieldErrors.description}
-        />
-        <Button type="submit" loading={saving} loadingText={t("doctorAssistanceRequest.submitting")}>
-          {t("doctorAssistanceRequest.submit")}
-        </Button>
-      </form>
-
-      {createdRequest && (
-        <div className="mt-6 border-t border-border pt-5" aria-live="polite">
-          <h3 className="font-bold">{t("doctorAssistanceRequest.latestRequest")}</h3>
-          <DescriptionList
-            className="mt-3"
-            columns={2}
-            items={[
-              { label: t("doctorAssistanceRequest.fields.requestType"), value: createdRequest.request_type },
-              { label: t("doctorAssistanceRequest.status"), value: t(`doctorAssistanceRequest.statuses.${createdRequest.status}`, { defaultValue: createdRequest.status }) },
-              { label: t("doctorAssistanceRequest.fields.description"), value: createdRequest.description, wide: true },
-            ]}
+    <div className="space-y-8">
+      <Card
+        id="doctor-assistance-request"
+        title={t("doctorAssistanceRequest.title")}
+        description={t("doctorAssistanceRequest.description", { patientName: patient.full_name })}
+      >
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          <TextField
+            label={t("doctorAssistanceRequest.fields.requestType")}
+            name="request_type"
+            required
+            maxLength={100}
+            value={form.request_type}
+            onChange={updateField}
+            error={fieldErrors.request_type}
           />
-        </div>
-      )}
-    </Card>
+          <TextareaField
+            label={t("doctorAssistanceRequest.fields.description")}
+            name="description"
+            required
+            rows={4}
+            value={form.description}
+            onChange={updateField}
+            error={fieldErrors.description}
+          />
+          <Button type="submit" loading={saving} loadingText={t("doctorAssistanceRequest.submitting")}>
+            {t("doctorAssistanceRequest.submit")}
+          </Button>
+        </form>
+      </Card>
+
+      <section aria-labelledby="doctor-patient-assistance-requests" className="space-y-4">
+        <h2 id="doctor-patient-assistance-requests" className="text-xl font-bold">{t("doctorAssistanceRequest.listTitle")}</h2>
+        {/* A new key after each submission reloads the list. */}
+        <AssistanceRequestTracker
+          key={listVersion}
+          listRequests={listPatientRequests}
+          listResources={doctorWorkspace.listSubmittedAssistanceRequestResources}
+          emptyLabel={t("doctorAssistanceRequest.empty")}
+          requestDetails={(request) => [organizationDetail(t, request)]}
+        />
+      </section>
+    </div>
   );
 }
 

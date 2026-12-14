@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
 import { PageHeader } from "@/presentation/components/ui";
 import AssistanceRequestTracker from "@/presentation/features/assistance-requests/AssistanceRequestTracker";
+import { organizationDetail } from "@/presentation/features/assistance-requests/organizationDetail";
 
 function DoctorAssistanceRequestsPage() {
   const { t } = useTranslation();
@@ -16,7 +17,7 @@ function DoctorAssistanceRequestsPage() {
         emptyLabel={t("doctorAssistanceRequests.empty")}
         requestDetails={(request) => [
           { label: t("doctorAssistanceRequests.patient"), value: request.patient_name },
-          { label: t("doctorAssistanceRequests.organization"), value: request.ngo_name ?? t("doctorAssistanceRequests.noOrganization") },
+          organizationDetail(t, request),
         ]}
       />
     </section>
