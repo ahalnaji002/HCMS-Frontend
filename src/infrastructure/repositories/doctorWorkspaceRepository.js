@@ -40,6 +40,14 @@ export async function createPatientAssistanceRequest(patientId, payload) {
   return api.post(`/api/doctor/patients/${patientId}/assistance-requests`, payload);
 }
 
+export async function listSubmittedAssistanceRequests() {
+  return api.get("/api/doctor/assistance-requests");
+}
+
+export async function listSubmittedAssistanceRequestResources(requestId) {
+  return api.get(`/api/doctor/assistance-requests/${requestId}/resources`);
+}
+
 export async function listPatientTreatmentPlans(patientId) {
   return api.get(`/api/doctor/patients/${patientId}/treatment-plans`);
 }

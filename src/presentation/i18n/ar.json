@@ -574,12 +574,8 @@
       "statusUpdateFailed": "تعذر تحديث حالة الطلب. تحقق من الاتصال وحاول مجددًا."
     }
   },
-  "patientAssistance": {
-    "eyebrow": "مساعدات المريض",
-    "title": "طلبات المساعدة الخاصة بي",
-    "description": "تابع حالة مراجعة طلبات المساعدة والموارد المخصصة لها.",
+  "assistanceRequestList": {
     "loading": "جارٍ تحميل طلبات المساعدة...",
-    "empty": "ليس لديك طلبات مساعدة حتى الآن.",
     "requestNumber": "طلب المساعدة رقم {{id}}",
     "requestType": "نوع الطلب",
     "submittedAt": "تاريخ التقديم",
@@ -602,6 +598,19 @@
       "loadFailed": "تعذر تحميل طلبات المساعدة. حاول مجددًا.",
       "resourceLoadFailed": "تعذر تحميل الموارد المخصصة لهذا الطلب. حاول مجددًا."
     }
+  },
+  "patientAssistance": {
+    "eyebrow": "مساعدات المريض",
+    "title": "طلبات المساعدة الخاصة بي",
+    "description": "تابع حالة مراجعة طلبات المساعدة والموارد المخصصة لها.",
+    "empty": "ليس لديك طلبات مساعدة حتى الآن."
+  },
+  "doctorAssistanceRequests": {
+    "description": "تابع طلبات المساعدة التي قدّمتها والموارد المخصصة لها.",
+    "empty": "لم تقدّم أي طلب مساعدة حتى الآن.",
+    "patient": "المريض",
+    "organization": "المؤسسة",
+    "noOrganization": "لم تُحدد بعد"
   },
   "patientWorkspace": {
     "detailsLabels": {

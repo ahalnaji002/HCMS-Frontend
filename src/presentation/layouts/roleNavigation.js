@@ -20,7 +20,7 @@ const roleNavigation = {
     { label: "roleNavigation.doctor.home", href: "/doctor", available: true },
     { label: "roleNavigation.doctor.patients", href: "/doctor/patients", available: true },
     { label: "roleNavigation.doctor.emergencyAlerts", href: "/doctor/emergency-alerts", available: true },
-    { label: "roleNavigation.doctor.assistanceRequests" },
+    { label: "roleNavigation.doctor.assistanceRequests", href: "/doctor/assistance-requests", available: true },
     { label: "roleNavigation.doctor.messages", href: "/doctor/messages", available: true },
     { label: "roleNavigation.doctor.notifications", href: "/doctor/notifications", available: true },
     { label: "roleNavigation.doctor.profile", href: "/doctor/profile", available: true },
