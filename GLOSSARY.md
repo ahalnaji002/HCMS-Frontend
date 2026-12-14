@@ -2,6 +2,16 @@
 
 The language of the Healthcare Conflict Management System as its users meet it.
 
+## Assistance
+
+**Assistance request**:
+A doctor's request, on a patient's behalf, for humanitarian or medical support from an organisation.
+_Avoid_: aid ticket, support request
+
+**Submitting doctor**:
+The doctor who made a given assistance request. Being the patient's doctor now does not make someone its submitting doctor.
+_Avoid_: the patient's doctor, assigned doctor
+
 ## Accounts
 
 **Profile**:
