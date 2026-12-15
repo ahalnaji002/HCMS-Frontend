@@ -15,6 +15,8 @@ const listClass = "flex flex-wrap gap-1 rounded-xl border border-border bg-surfa
  * In-page tabs with keyboard support (arrows follow the reading direction,
  * Home/End). Only the active panel is mounted, unless `keepMounted` is set:
  * then inactive panels are hidden but keep their state (typed drafts, loaded data).
+ * A tab marked `lazy` is the exception: its content is mounted only while the tab
+ * is open, so it loads fresh data each time (a summary of what other tabs edit).
  * <Tabs label="Patient file" tabs={[{ id: "summary", label: "Summary", content: <…/> }, …]} />
  */
 function Tabs({ label, tabs, value, defaultValue, onChange, keepMounted = false, className }) {
@@ -74,7 +76,7 @@ function Tabs({ label, tabs, value, defaultValue, onChange, keepMounted = false,
           tabIndex={0}
           className="mt-6 focus-visible:outline-none"
         >
-          {tab.content}
+          {tab.lazy && tab.id !== active ? null : tab.content}
         </div>
       ))}
     </div>

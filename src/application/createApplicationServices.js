@@ -56,6 +56,7 @@ export function createApplicationServices(repositories) {
       createPatientAssistanceRequest: execute(doctorWorkspace.createPatientAssistanceRequest),
       listSubmittedAssistanceRequests: execute(doctorWorkspace.listSubmittedAssistanceRequests),
       listSubmittedAssistanceRequestResources: execute(doctorWorkspace.listSubmittedAssistanceRequestResources),
+      getPatientProgress: execute(doctorWorkspace.getPatientProgress),
       listPatientTreatmentPlans: execute(doctorWorkspace.listPatientTreatmentPlans),
       getPatientTreatmentPlan: execute(doctorWorkspace.getPatientTreatmentPlan),
       createPatientTreatmentPlan: execute(doctorWorkspace.createPatientTreatmentPlan),
