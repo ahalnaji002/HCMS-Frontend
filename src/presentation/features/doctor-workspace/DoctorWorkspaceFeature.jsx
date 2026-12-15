@@ -10,6 +10,7 @@ import PatientMedicalRecordSection from "@/presentation/features/doctor-workspac
 import DoctorAssistanceRequestSection from "@/presentation/features/doctor-workspace/components/DoctorAssistanceRequestSection";
 import DoctorAssistanceRequestsPage from "@/presentation/features/doctor-workspace/components/DoctorAssistanceRequestsPage";
 import DoctorEmergencyAlertsPage from "@/presentation/features/doctor-workspace/components/DoctorEmergencyAlertsPage";
+import PatientProgressSection from "@/presentation/features/doctor-workspace/components/PatientProgressSection";
 import DoctorTreatmentPlansSection from "@/presentation/features/doctor-workspace/components/DoctorTreatmentPlansSection";
 import MessagingFeature from "@/presentation/features/messaging/MessagingFeature";
 import NotificationsFeature from "@/presentation/features/notifications/NotificationsFeature";
@@ -71,6 +72,12 @@ function DoctorWorkspaceFeature() {
             content: <PatientMedicalNotesSection t={t} notes={notes} value={noteForm.note} onChange={(note) => setNoteForm({ note })} isSaving={saving} onSubmit={handleNoteSubmit} />,
           },
           { id: "plans", label: t("doctorWorkspace.tabs.plans"), content: <DoctorTreatmentPlansSection key={`plans-${selectedPatientId}`} patientId={selectedPatientId} /> },
+          {
+            id: "progress",
+            label: t("doctorWorkspace.tabs.progress"),
+            lazy: true,
+            content: <PatientProgressSection patientId={selectedPatientId} onAccessDenied={handleAssistanceAccessLoss} />,
+          },
           {
             id: "assistance",
             label: t("doctorWorkspace.tabs.assistance"),

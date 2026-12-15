@@ -48,6 +48,10 @@ export async function listSubmittedAssistanceRequestResources(requestId) {
   return api.get(`/api/doctor/assistance-requests/${requestId}/resources`);
 }
 
+export async function getPatientProgress(patientId) {
+  return api.get(`/api/doctor/patients/${patientId}/progress`);
+}
+
 export async function listPatientTreatmentPlans(patientId) {
   return api.get(`/api/doctor/patients/${patientId}/treatment-plans`);
 }

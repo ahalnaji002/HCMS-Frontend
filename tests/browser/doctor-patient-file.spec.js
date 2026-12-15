@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the patient file is split into tabs, starting with the patient's own report", async ({ page }) => {
   const tabs = page.getByRole("tablist", { name: "Patient file" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Health report", "Medical record", "Diagnoses", "Notes", "Treatment plans", "Assistance request"]);
+  await expect(tabs.getByRole("tab")).toHaveText(["Health report", "Medical record", "Diagnoses", "Notes", "Treatment plans", "Progress", "Assistance request"]);
   await expect(tabs.getByRole("tab", { name: "Health report" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Back pain")).toBeVisible();
 });
