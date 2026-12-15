@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApplicationServices } from "@/app/useApplicationServices";
-import { Badge, Card, EmptyState, ErrorState, LoadingState, StatusBadge } from "@/presentation/components/ui";
+import { Badge, Card, cx, EmptyState, ErrorState, LoadingState, StatusBadge } from "@/presentation/components/ui";
 import { useFormatDate } from "@/presentation/hooks/useFormatDate";
 
 function Stat({ id, label, value, tone }) {
   return (
     <div className="min-w-0 rounded-xl bg-background p-4">
       <dt className="text-xs font-semibold text-text-secondary">{label}</dt>
-      <dd data-testid={id} className={`mt-1 text-2xl font-bold ${tone === "warning" ? "text-amber-700 dark:text-warning" : ""}`}>{value}</dd>
+      <dd data-testid={id} className={cx("mt-1 text-2xl font-bold", tone === "warning" && "text-amber-700 dark:text-warning")}>{value}</dd>
     </div>
   );
 }
