@@ -126,7 +126,7 @@ test.describe("the open conversation stays current", () => {
     if (!test.info().project.name.includes("mobile")) {
       await expect(page.getByRole("button", { name: /Dr\. Sara/ })).toContainText("And drink plenty of water.");
     }
-    expect(server.messages[303].every((item) => item.is_read)).toBe(true);
+    await expect.poll(() => server.messages[303].every((item) => item.is_read)).toBe(true);
     await expect(page.getByTestId("notification-badge")).toHaveCount(0);
   });
 
