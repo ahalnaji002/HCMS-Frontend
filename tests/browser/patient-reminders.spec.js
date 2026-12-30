@@ -12,6 +12,7 @@ const localDateTime = (offsetMs) => {
 };
 const futureLocalDateTime = () => localDateTime(24 * 60 * 60 * 1000);
 
+const REFUSED_MESSAGE = "This item is no longer scheduled or its treatment plan is no longer active, so no reminder was created.";
 const patient = { id: 17, full_name: "Lina Patient", role: "PATIENT", status: "ACTIVE" };
 const treatmentPlan = { id: 12, title: "Daily care", status: "ACTIVE", start_date: "2026-11-01", end_date: null };
 const medication = { id: 42, medication_name: "Paracetamol", dosage: "500 mg", frequency: "Twice daily" };
@@ -209,8 +210,72 @@ test("explains a refused appointment reminder and drops the closed appointment f
   await page.getByLabel("Reminder date and time").fill(dueAt);
   await page.getByRole("button", { name: "Schedule reminder" }).click();
 
-  await expect(page.getByRole("alert")).toHaveText("That appointment is no longer scheduled, so no reminder was created.");
+  await expect(page.getByRole("alert")).toHaveText(REFUSED_MESSAGE);
   await expect(select.getByRole("option")).toHaveText(["Choose an item", /Blood test/]);
+  await expect(select).toHaveValue("");
+  await expect(page.getByLabel("Reminder date and time")).toHaveValue(dueAt);
+});
+
+// The closed plans' appointments stay SCHEDULED so only the plan status hides them.
+const planItems = (planId, medicationId, medicationName, appointmentId, purpose) => ({
+  planId,
+  medications: [{ ...medication, id: medicationId, medication_name: medicationName }],
+  appointments: [{ ...appointment, id: appointmentId, purpose }],
+});
+
+async function routePlans(page, plans, items) {
+  await page.route("**/api/patient/treatment-plans", (route) => reply(route, { treatment_plans: plans() }));
+  for (const { planId, medications, appointments } of items) {
+    await page.route(`**/api/patient/treatment-plans/${planId}/medications`, (route) => reply(route, { medications }));
+    await page.route(`**/api/patient/treatment-plans/${planId}/appointments`, (route) => reply(route, { appointments }));
+  }
+}
+
+test("offers only items of active plans and keeps names on reminders for closed plans", async ({ page }) => {
+  const plans = [
+    treatmentPlan,
+    { ...treatmentPlan, id: 13, title: "Old cancelled", status: "CANCELLED" },
+    { ...treatmentPlan, id: 14, title: "Old completed", status: "COMPLETED" },
+  ];
+  await setupPatient(page, async () => {
+    await routePlans(page, () => plans, [
+      planItems(13, 52, "Ibuprofen", 53, "Cancelled plan visit"),
+      planItems(14, 62, "Amoxicillin", 63, "Completed plan visit"),
+    ]);
+    await page.route("**/api/patient/reminders", (route) => reply(route, { reminders: [
+      { ...appointmentReminder(76, 53, "CANCELLED") },
+      { ...appointmentReminder(77, 62, "SENT"), type: "MEDICATION", reference_type: "TREATMENT_MEDICATION" },
+    ] }));
+  });
+
+  await expect(page.getByRole("heading", { name: /Cancelled plan visit.*Old cancelled/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Amoxicillin — Old completed" })).toBeVisible();
+  await expect(page.getByLabel("Medication", { exact: true }).getByRole("option")).toHaveText(["Choose an item", "Paracetamol — Daily care"]);
+  await page.getByLabel("Reminder for").selectOption("APPOINTMENT");
+  await expect(page.getByLabel("Appointment", { exact: true }).getByRole("option")).toHaveText(["Choose an item", /Follow-up visit.*Daily care/]);
+});
+
+test("explains a refused medication reminder and drops the closed plan's items from the form", async ({ page }) => {
+  const dueAt = futureLocalDateTime();
+  let closed = false;
+  await setupPatient(page, async () => {
+    await routePlans(page, () => [
+      closed ? { ...treatmentPlan, status: "COMPLETED" } : treatmentPlan,
+      { ...treatmentPlan, id: 15, title: "Current care" },
+    ], [planItems(15, 72, "Vitamin D", 73, "Blood test")]);
+    await page.route("**/api/patient/reminders", (route) => {
+      if (route.request().method() !== "POST") return reply(route, { reminders: [] });
+      closed = true;
+      return reply(route, {}, 409);
+    });
+  });
+  const select = page.getByLabel("Medication", { exact: true });
+  await select.selectOption("42");
+  await page.getByLabel("Reminder date and time").fill(dueAt);
+  await page.getByRole("button", { name: "Schedule reminder" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(REFUSED_MESSAGE);
+  await expect(select.getByRole("option")).toHaveText(["Choose an item", "Vitamin D — Current care"]);
   await expect(select).toHaveValue("");
   await expect(page.getByLabel("Reminder date and time")).toHaveValue(dueAt);
 });
