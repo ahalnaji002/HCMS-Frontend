@@ -81,12 +81,14 @@ function PatientRemindersFeature() {
             type: "MEDICATION",
             id: String(item.id),
             planTitle: plan.title,
+            planStatus: plan.status,
             label: `${item.medication_name} — ${plan.title}`,
           }));
           const appointments = (appointmentResponse?.data?.appointments ?? []).map((item) => ({
             type: "APPOINTMENT",
             id: String(item.id),
             planTitle: plan.title,
+            planStatus: plan.status,
             status: item.status,
             label: `${item.purpose} — ${formatLocalDateTime(item.appointment_date, i18n.language)} — ${plan.title}`,
           }));
@@ -108,10 +110,13 @@ function PatientRemindersFeature() {
   }, [patientWorkspace, referenceReloadKey, i18n.language]);
 
   // Only the form is filtered: referenceLabelByKey below still needs closed
-  // appointments to name the reminders that already exist for them.
-  const availableReferences = useMemo(() => (type === "APPOINTMENT"
-    ? referenceState.appointment.filter((item) => item.status === "SCHEDULED")
-    : referenceState.medication), [referenceState, type]);
+  // items to name the reminders that already exist for them.
+  const availableReferences = useMemo(() => {
+    const items = type === "APPOINTMENT"
+      ? referenceState.appointment.filter((item) => item.status === "SCHEDULED")
+      : referenceState.medication;
+    return items.filter((item) => item.planStatus === "ACTIVE");
+  }, [referenceState, type]);
   const referenceLabelByKey = useMemo(() => {
     const allReferences = [...referenceState.medication, ...referenceState.appointment];
     return new Map(allReferences.map((item) => [`${item.type ?? ""}:${item.id}`, item.label]));
@@ -161,8 +166,8 @@ function PatientRemindersFeature() {
       else if (error.response?.status === 403) setFormError("forbidden");
       else if (error.response?.status === 404) setFormError("referenceNotFound");
       else if (error.response?.status === 409) {
-        // On create, 409 only means the appointment was closed after the form loaded.
-        setFormError("appointmentClosed");
+        // On create, 409 means the appointment or its plan was closed after the form loaded.
+        setFormError("referenceClosed");
         setReferenceId("");
         retryReferences();
       }
